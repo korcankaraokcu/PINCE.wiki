@@ -3,7 +3,7 @@ I'll upload videos and pictures when the first release is done. Until that day, 
 ### Attaching:
 Click the computer icon on top-left to select the process
 ### PINCE working logic:
-It's the same with gdb's all-stop mode. You have to stop your process to make PINCE work, if you try to use PINCE without stopping, you'll get the "inferior is running" warning from the terminal(or some exceptions haha). **Press F2 to stop the process, F3 to continue**. Once the process have been stopped, the title that shows process name and PID will turn red and there'll be a text next to it as "[stopped]". Example: 4174-KMines(black)...Pressed F2...4174-KMines\[stopped\](red)
+It's the same with gdb's all-stop mode. You have to stop your process to make PINCE work, if you try to use PINCE without stopping, you'll get the "inferior is running" warning from the terminal(or some exceptions haha). **Press F2 to stop the process, F3 to continue***(You can configure these hotkeys in settings)*. Once the process have been stopped, the title that shows process name and PID will turn red and there'll be a text next to it as "[stopped]". Example: 4174-KMines(black)...Pressed F2...4174-KMines\[stopped\](red)
 ### Variable Inspection&Modification:
 To add variables click the "AddAddressManually" button and select the type of the variable with an expression, expression can be a function name with an offset(malloc, printf+42, _start+567 etc.) or an address(0x00400000 etc.). To modify the contents of list elements, just double click on them and edit as you like. Multiple selection works. Smart casting mechanism will try to understand your expression in the most retarded ways, this lets you set "ff" to a float variable(it'll be 255.0).
 ### Code Injection:
