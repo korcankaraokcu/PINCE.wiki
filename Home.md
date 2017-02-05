@@ -16,6 +16,28 @@ Neat, right? You can use this information to set registers on the fly as well! D
 There's another use case in AddAddressManually dialog, you can allocate memory on demand! If your input is in quotes it's treated as a string, if your input is in curly brackets, it's treated as an array of variables(for instance: "asdf"=string, {0x00ffba42}=integer(4byte), {0x00000023,0x00513245,..}=array of 2 integers. Thanks to GDB expressions, after pressing OK button PINCE will display the allocated memory address for you to use that variable right away!
 
 You can also use GDB expressions for setting breakpoint conditions, check the condition dialog for examples.
+### Extending PINCE with .so files
+If you need to execute a function from a .so file within gdb, there's an automated way of doing it.
+
+1-) Open the GDB Console by clicking the console icon from top right in the main window. Execute the command `pince-init-so-file` with the path of the .so file as the parameter. I'll use the C code located at "/PINCE/libPINCE/gdb_python_scripts/tests/example.c" for this tutorial. If you don't know how to compile your code into a .so file, check "Notes.txt" file in the same directory with "example.c". Here's the code for the first step:  
+`pince-init-so-file /home/korcan/PINCE/libPINCE/gdb_python_scripts/tests/example.so`
+
+2-Optional) See loaded functions by executing the command `pince-get-so-file-information`
+
+3-) Execute the function you want with the command `pince-execute-from-so-file` as python code by using the variable `lib`. In "example.c" we have a function called "hello_world". It takes an integer as the parameter and prints "Hello World! for n times" for n times and returns n+1 as an integer. To call that function, execute this command:  
+`pince-execute-from-so-file lib.hello_world(3)`  
+You have to write the the parameter as a python code. The variable `lib` holds all members of the loaded so file. PINCE will assign the result of the call to a gdb convenience variable. For our example, you'll see something like this:  
+`"$28 = 4"`  
+"$28" is the gdb convenience variable and "4" is the result returned from the call. Now you can use that gdb convenience variable in other gdb commands as well. For instance, executing `set *0x00400000=$28` will set the value of address 0x00400000 to 4.
+
+If this stuff looks too tedious, you can create a short script and call it with the command `source`. If we try to create a script with the commands above, it'll look like this:  
+___________________________________________________________________________________
+pince-init-so-file /home/korcan/PINCE/libPINCE/gdb_python_scripts/tests/example.so  
+pince-get-so-file-information  
+pince-execute-from-so-file lib.hello_world(3)  
+___________________________________________________________________________________
+Now, save it somewhere. Let's say you saved it as "load_so_file". You can now call it like this:
+`source /home/korcan/load_so_file`
 ### PINCE working modes:
 **All-stop:** PINCE's working mode by default, this is same with the [gdb's all-stop mode](https://sourceware.org/gdb/onlinedocs/gdb/All_002dStop-Mode.html)  
 **PINCE-non-stop:** This is similar to [gdb's non-stop mode](https://sourceware.org/gdb/onlinedocs/gdb/Non_002dStop-Mode.html). But! It has a very unique mechanism which lets PINCE to run *ANY* gdb command without stopping. With gdb's non-stop mode you can also achieve this feature on some commands, but you'll have to stop the target again for running most of the commands. PINCE-non-stop mode avoids this by injecting a thread to the target and then interrupting it. Whenever a command that requires stopping runs, PINCE automatically switches to that thread, runs the command and then switches back to the old thread. This is the true non-stop mode. But unfortunately, I had to drop the support for this mode. As I'm getting close to the debugging part of this project, I've noticed that PINCE-non-stop mode is going to cause some serious problems because of concurrency. Also PINCE needs hookpost feature of gdb for this and it's broken at some critical parts. The old codes that made this mode alive can be found in the "pince-non-stop-files" folder. This mode [WILL RISE FROM IT'S GRAVE](https://www.youtube.com/watch?v=hihEhsdwiIk) once the basic features of PINCE has been done.
