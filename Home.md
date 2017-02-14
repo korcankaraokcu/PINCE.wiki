@@ -1,4 +1,4 @@
-I'll upload videos and pictures when the first release is done. Until that day, this will remain as a text guide
+I'll upload videos and pictures when the first release(1.0.0) is done. Until that day, this will remain as a text guide
 
 ### Attaching:
 Click the computer icon on top-left to select the process
