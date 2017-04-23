@@ -1,0 +1,8 @@
+GDB expressions are used in many input fields of PINCE. Once you understand it, you'll feel even more comfortable while using PINCE. For instance, lets look how you can use it for displaying data. In AddAddressManually dialog, try typing any widely used library function(such as malloc, open, printf, scanf etc). PINCE will return the value residing in the function's starting address. If you press OK button, PINCE will add the function's address and it's value to address list.
+
+
+Neat, right? You can use this information to set registers on the fly as well! Double click on the registers and try typing a function name in the field, starting with a "\*" character(*printf, *malloc etc.). You'll see that the registers will be set to the starting address of the function.
+
+There's another use case in AddAddressManually dialog, you can allocate memory on demand! If your input is in quotes it's treated as a string, if your input is in curly brackets, it's treated as an array of variables(for instance: "asdf"=string, {0x00ffba42}=integer(4byte), {0x00000023,0x00513245,..}=array of 2 integers. Thanks to GDB expressions, after pressing OK button PINCE will display the allocated memory address for you to use that variable right away!
+
+You can also use GDB expressions for setting breakpoint conditions, check the condition dialog for examples.
