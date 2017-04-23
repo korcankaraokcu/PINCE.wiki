@@ -6,4 +6,5 @@ Neat, right? You can use this information to set registers on the fly as well! D
 There's another use case in AddAddressManually dialog, you can allocate memory on demand! If your input is in quotes it's treated as a string, if your input is in curly brackets, it's treated as an array of variables(for instance: "asdf"=string, {0x00ffba42}=integer(4byte), {0x00000023,0x00513245,..}=array of 2 integers. Thanks to GDB expressions, after pressing OK button PINCE will display the allocated memory address for you to use that variable right away!
 
 Additionally, you can use AddAddressManually dialog to see where registers point to. Try inputting some register expressions such as "$rip", "$rsp+6", "$rip+$rax" etc.
+
 You can also use GDB expressions for setting breakpoint conditions, check the condition dialog for examples.
