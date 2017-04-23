@@ -1,1 +1,1 @@
-Click the computer icon on top-left to select the process or create a new one
+Click the computer icon on top-left to create or attach to a process
