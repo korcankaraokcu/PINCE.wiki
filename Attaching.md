@@ -1,0 +1,1 @@
+Click the computer icon on top-left to select the process
