@@ -1,4 +1,4 @@
-PINCE has two types of init files: `gdbinit` and `pinceinit`, they all can be found in `~/PINCE_USER_FILES/`. `gdbinit` and `pinceinit` are called when PINCE gets executed, `gdbinit_after_attach` and `pinceinit_after_attach` are called when created or attached to a process.
+PINCE has two types of init files: `gdbinit` and `pinceinit`, they all can be found in `~/.config/PINCE/PINCE_USER_FILES/`. `gdbinit` and `pinceinit` are called when PINCE gets executed, `gdbinit_after_attach` and `pinceinit_after_attach` are called when created or attached to a process.
 
 ### GDBINIT FILES
 You can create your own gdb commands with the gdbinit file and then call them within GDB Console of PINCE. It's pretty useful, for full documentation please check [here](https://sourceware.org/gdb/onlinedocs/gdb/Sequences.html)
