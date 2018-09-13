@@ -1,1 +1,1 @@
-All PINCE&GDB logging output is redirected to the terminal. Separate log file of GDB can be found in "/dev/shm/PINCE-connection/$pid/gdb_log.txt" or viewed from View->GDB Log File in Memory Viewer window
+All PINCE&GDB logging output is redirected to the terminal. You can adjust amount of the output from Settings->General. Separate log file of GDB can be found in "/dev/shm/PINCE-connection/$pid/gdb_log.txt" or viewed from View->GDB Log File in Memory Viewer window
