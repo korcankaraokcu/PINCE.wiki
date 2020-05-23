@@ -1,0 +1,1 @@
+PINCE has a **toggle attach/deatch** feature, just press <kbd>Shift+F10</kbd> to toggle between attach and detach modes. Or alternatively, open GDB Console from top right and execute the command ```phase-out``` then do anything you want with other tools. After you are done with it, attach back to the process by executing ```phase-in```
