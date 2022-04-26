@@ -9,7 +9,9 @@ It's also useful if you encounter [pausing after resuming problems](https://gith
 
 `received signal SIGNAME, info about the signal`
 
-2-)Append this line to your gdbinit file: `handle SIGNAME nopass`. Replace `SIGNAME` with the name of your signal
+2-)Append one of these lines to your gdbinit file by replacing `SIGNAME` with the name of your signal: 
+- `handle SIGNAME nostop noprint` -> Ignores the signal but passes it to the process
+- `handle SIGNAME nopass` -> Ignores the signal completely, process won't be able to see it
 
 ### PINCEINIT FILES
 You can use `pinceinit` files to create your own libPINCE scripts. Check tests folder for examples. You can use MemoryViewer->Help->libPINCE for the complete documentation of the available libPINCE functions and members.
