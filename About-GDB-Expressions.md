@@ -16,3 +16,9 @@ You can also use GDB expressions for setting breakpoint conditions like this:
 
 Inputs written in single quotes(**'**) will be interpreted as demangled function names, for instance:  
 `'KMinesScene::metaObject() const'` will translate to `_ZNK11KMinesScene10metaObjectEv`. Try for yourself by using "Go to expression" option in disassembler window
+
+Related GDB docs:
+- https://visualgdb.com/gdbreference/commands/expression_evaluating_commands
+- https://ftp.gnu.org/old-gnu/Manuals/gdb/html_node/gdb_51.html
+- https://ftp.gnu.org/old-gnu/Manuals/gdb/html_node/gdb_55.html
+- https://ftp.gnu.org/old-gnu/Manuals/gdb/html_node/gdb_59.html
