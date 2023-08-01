@@ -1,4 +1,4 @@
-It's the same with [gdb's all-stop mode](https://sourceware.org/gdb/onlinedocs/gdb/All_002dStop-Mode.html). Only one thing is different, background execution is enabled by default so you can run commands without stopping the inferior
+It's the same with [gdb's all-stop mode](https://sourceware.org/gdb/onlinedocs/gdb/All_002dStop-Mode.html). Only different thing is background execution, it's enabled by default so you can run commands without stopping the inferior
 
 **Press <kbd>F1</kbd> to pause, <kbd>F2</kbd> to break and <kbd>F3</kbd> to continue the process** *(You can configure these hotkeys in settings)*. Once the process have been stopped, the title that shows process name and PID will turn red and there'll be a text next to it as "[stopped]"
 
