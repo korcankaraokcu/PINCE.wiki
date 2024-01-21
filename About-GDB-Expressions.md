@@ -3,11 +3,11 @@ GDB expressions are used in many input fields of PINCE. Once you understand it, 
 
 Neat, right? You can use this information to set registers on the fly as well! Double click on the registers and try typing a function name in the field, starting with a **\*** character(*printf, *malloc etc.). You'll see that the registers will be set to the starting address of the function.
 
-There's another use case in AddAddressManually dialog, you can allocate memory on demand! If your input is in quotes it's treated as a string, if your input is in curly brackets, it's treated as an array of variables. For instance:  
+There's another use case in AddAddressManually dialog, you can allocate memory on demand! After you stop the process, some GDB expressions like below will allocate memory depending on the context. For instance:  
 `"asdf"` will return a string  
 `{0x00ffba42}` will return an integer(4byte)  
 `{0x00000023,0x00513245}` will return an array of 2 integers  
-Thanks to GDB expressions, after pressing OK button PINCE will display the allocated memory address for you to use that variable right away!
+After pressing OK button, PINCE will add the allocated memory address to the table
 
 Additionally, you can use AddAddressManually dialog to see where registers point to. Try inputting some register expressions such as `$rip`, `$rsp+6`, `$rip+$rax`
 
