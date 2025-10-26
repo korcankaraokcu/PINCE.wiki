@@ -11,3 +11,9 @@
 
 ### Configuration
 - [Init Files](https://github.com/korcankaraokcu/PINCE/wiki/Init-Files)
+
+***
+
+### Advanced
+- [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers)
+- [Pointer Scanner](https://github.com/korcankaraokcu/PINCE/wiki/Pointer-Scanner)
