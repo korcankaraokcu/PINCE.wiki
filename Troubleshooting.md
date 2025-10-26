@@ -1,5 +1,5 @@
 ## I get an error about not finding ".git" folder!
-You downloaded the zip file instead of cloning the repository by following the [instructions](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#installing-and-running-pince).
+You downloaded the zip file instead of cloning the repository or using the AppImage by following the [instructions](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#installing-and-running-pince).
 
 ## My process keeps freezing randomly while I'm attached with PINCE!
 You're most likely catching a signal that is unhandled where GDB's default behaviour is to stop the program and print it on the terminal.
