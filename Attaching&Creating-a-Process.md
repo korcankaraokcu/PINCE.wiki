@@ -1,1 +1,0 @@
-Click the computer icon on top-left to create or attach to a process
