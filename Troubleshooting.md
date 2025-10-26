@@ -1,4 +1,4 @@
-## I get an error about not finding ".git" folder! How do I fix it?
+## I get an error about not finding ".git" folder!
 You downloaded the zip file instead of cloning the repository by following the [instructions](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#installing-and-running-pince).
 
 ## My process keeps freezing randomly while I'm attached with PINCE!
