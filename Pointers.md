@@ -16,4 +16,4 @@ There are a lot of ways where pointers' address tracing solves this issue, but a
 Going in-depth about how they work is a bit out of scope for this quick introduction so if you want to know more about how exactly they work, you can check out [Cheat Engine wiki](https://wiki.cheatengine.org/index.php?title=Tutorials:Pointers) about this or look up any online tutorial to satisfy your curiosity itch.
 
 ## Do we need to manually find and trace pointers every time?
-No, generally tracing them manually is not necessary. This is why most game focused RE tools do include a Pointer Scanner.
+No, generally tracing them manually is not necessary. This is why most game focused RE tools do include a [Pointer Scanner](https://github.com/korcankaraokcu/PINCE/wiki/Pointer-Scanner).
