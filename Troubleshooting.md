@@ -4,7 +4,7 @@ You downloaded the zip file instead of cloning the repository or using the AppIm
 ## My process keeps freezing randomly while I'm attached with PINCE!
 You're most likely catching a signal that is unhandled where GDB's default behaviour is to stop the program and print it on the terminal.
 
-You can find a fix for this [here](https://github.com/korcankaraokcu/PINCE/wiki/PROCESS-IS-FREEZING-CONSTANTLY).
+You can find a fix for this [here](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
 
 ## I'm having some issues trying to work on Java games, like crashes.
 You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Java-games) if you want to work on Java games.
