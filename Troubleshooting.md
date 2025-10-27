@@ -7,7 +7,7 @@ You're most likely catching a signal that is unhandled where GDB's default behav
 You can find a fix for this [here](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
 
 ## I'm having some issues trying to work on Java games, like crashes.
-You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Java-games) if you want to work on Java games.
+You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Working-on-Java) if you want to work on Java games.
 
 ## I run the AUR package and I'm having some issues.
 As stated [here](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#users), **we're not the maintainers of the AUR package and do not officially support it!** Only raise an issue if you can reproduce the problem on our AppImages/local builds.
