@@ -34,6 +34,3 @@ Sometimes GDB or our libraries that we use don't tend to work well with games ru
 
 ## What about using a CE table directly inside PINCE for a WINE/Proton game?
 **The above still applies so no.** Table formats are different and PINCE won't read CE tables.
-
-## The values I find do not work anymore after restarting the game?
-Most games won't store values as static addresses so you need to use [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) to find a persistent and static path to your value.
