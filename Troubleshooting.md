@@ -6,6 +6,9 @@ You're most likely catching a signal that is unhandled where GDB's default behav
 
 You can find a fix for this [here](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
 
+## The values I find do not work anymore after restarting the game!
+Most games won't store values as static addresses so you need to use [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) to find a persistent and static path to your value.
+
 ## I'm having some issues trying to work on Java games, like crashes.
 You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Working-on-Java) if you want to work on Java games.
 
