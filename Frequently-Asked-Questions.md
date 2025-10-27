@@ -15,7 +15,15 @@ We do have a list of distros we guarantee compatibility over [here](https://gith
   - Debian 12+
   - Fedora 35+
   - OpenSUSE
-  
+
+## What about Android?
+PINCE currently only supports x86 architecture so it will not work with Android devices that use ARM.
+
+## Will ARM be supported in the future?
+Most likely yes. There were some plans to port PINCE to MacOS as well after doing some much needed work that would allow this port to happen (such as moving from GDB to LLDB for its friendlier API), but currently there's no definite timeline.
+
+Of course doing so would also allow PINCE to work with Android.
+
 ## Can PINCE work with WINE/Proton games?
 This project was designed for Linux native games but PINCE can still work with games running under WINE/Proton.
 
