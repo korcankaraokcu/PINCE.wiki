@@ -21,7 +21,7 @@ Libpince has additional capability over GDB, like pointer scanning or improved v
 
 The most likely use case would be creating functions tailored to your workflow which you can call inside our [libpince engine](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine) editor, instead of having to rewrite these functions there on each session.
 
-You can always revisit libpince documentation by going to the Memory Viewer window and then clicking on **Help**->**Libpince**.
+You can always revisit libpince documentation by going to the Memory Viewer window and then clicking on **`Help->Libpince`**.
 
 ## PINCEINIT_AFTER_ATTACH
 The same as above but this will only be called after attaching to a process.
