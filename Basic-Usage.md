@@ -36,7 +36,7 @@ This comes with a small caveat as the way this feature works is by constantly wr
 
 One example is taking damage higher than your current health in one go and the game checking your health before we could write it back in time, which will cause you to die.
 
-You can change the freeze writing interval by going to **Settings**->**General** and changing the **Freeze Interval** value which by default is set to 100ms (write value every 100 ms).
+You can change the freeze writing interval by going to **`Settings->General`** and changing the **Freeze Interval** value which by default is set to 100ms (write value every 100 ms).
 
 ### Different types of freeze
 Clicking on the small (near invisble) box to the right of the Freeze box while Freeze is active will cycle between different types of freeze.
