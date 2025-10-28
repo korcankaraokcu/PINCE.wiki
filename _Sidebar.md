@@ -20,5 +20,7 @@
 
 ### Advanced
 - [Extending PINCE With Shared Libraries](https://github.com/korcankaraokcu/PINCE/wiki/Extending-PINCE-With-Shared-Libraries)
+- [Libpince Engine (WIP)](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine)
+- [Modifying Game Code (WIP)](https://github.com/korcankaraokcu/PINCE/wiki/Modifying-Game-Code)
 - [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers)
 - [Pointer Scanner](https://github.com/korcankaraokcu/PINCE/wiki/Pointer-Scanner)
