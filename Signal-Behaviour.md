@@ -26,8 +26,5 @@ If you're unsure which signal is causing you issues, you can always check GDB ou
 To find the problematic signal:
 1. Make sure that either GDB file logging or GDB output async is on. More info [here](https://github.com/korcankaraokcu/PINCE/wiki/Logging).
 2. When the signal stops your program, you should be able to check either the GDB file log or terminal output (depending on what you chose at step 1) for a message similar to this:
-
 - `~"1 \"process_name\" received signal SIGNAME, info about the signal`
-- `SIGNAME` will be the name of your problematic signal.
-
-3. You can now follow the instructions [above](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour#signals-and-handling) to customize this signal's behaviour.
+3. `SIGNAME` will be the name of your problematic signal so you can now follow the instructions [above](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour#signals-and-handling) to customize this signal's behaviour.
