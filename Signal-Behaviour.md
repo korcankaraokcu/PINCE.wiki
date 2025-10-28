@@ -30,4 +30,4 @@ To find the problematic signal:
 - `~"1 \"process_name\" received signal SIGNAME, info about the signal`
 - `SIGNAME` will be the name of your problematic signal.
 
-3. You can now follow the instructions [above](https://github.com/korcankaraokcu/PINCE/wiki/Logging) to customize this signal's behaviour.
+3. You can now follow the instructions [above](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour#signals-and-handling) to customize this signal's behaviour.
