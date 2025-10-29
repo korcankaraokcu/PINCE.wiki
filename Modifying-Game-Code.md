@@ -56,7 +56,7 @@ Continuing with the example from NOPs above, if you instead choose to edit the i
 You can even modify it to **`add dword ptr [rax], 2`** so you gain 2 ammo on each shot instead of losing ammo.
 
 ### Restoring Edited Instructions
-Editing instructions in any way will also save the original instruction to **`View->Restore Instructions`**, so you can follow the [Restoring NOP'd Instructions]() above.
+Editing instructions in any way will also save the original instruction to **`View->Restore Instructions`**, so you can follow the [Restoring NOP'd Instructions](https://github.com/korcankaraokcu/PINCE/wiki/Modifying-Game-Code#restoring-nopd-instructions) above.
 
 ### Different Length Instructions
 Each assembly instruction maps to a specific sequence of machine code bytes, which means that each instruction has a specific number of bytes. 
