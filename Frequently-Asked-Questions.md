@@ -5,7 +5,7 @@ Follow the ["Installing and running PINCE" instructions](https://github.com/korc
 **No, it cannot**. This project is a native alternative to Cheat Engine on Linux. It was designed to run only on Linux.
 
 ## What Linux distros does PINCE run on?
-PINCE will run on most GNU/Linux distros that are out there but there are a few exceptions due to a variety of reasons, ranging from unsupported distro for some of our libraries (ChromeOS) to doing things differently than most Linux distros (NixOS).
+PINCE will run on most GNU/Linux distros that are out there but there are a few exceptions due to a variety of reasons, ranging from unsupported distro for some of our libraries (ChromeOS) to doing things differently than most Linux distros (NixOS not respecting FHS).
 
 We do have a list of distros we guarantee compatibility over [here](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#officially-supported-platforms), but to reiterate, generally your compatibility will depend on whether you're a normal end-user or a person looking to contribute or change PINCE code:
 - **For users**: Our latest [AppImage](https://github.com/korcankaraokcu/PINCE/releases) should run on any distro as new or newer than Ubuntu 22.04, which is the distro we use as our base for the CI builds.
