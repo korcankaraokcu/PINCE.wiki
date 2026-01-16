@@ -19,9 +19,6 @@ Until this is changed so we can cache stuff to the disk once we reach a certain 
 ## "The values I find do not work anymore after restarting the game!"
 Most games won't store values as static addresses so you need to use [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) to find a persistent and static path to your value.
 
-## "The values I find do not work anymore after restarting the game!"
-Most games won't store values as static addresses so you need to use [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) to find a persistent and static path to your value.
-
 ## "I'm having some issues trying to work on Java games, like crashes."
 You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Working-on-Java) if you want to work on Java games.
 
