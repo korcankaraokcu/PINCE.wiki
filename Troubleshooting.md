@@ -23,8 +23,11 @@ Most games won't store values as static addresses so you need to use [Pointers](
 You need to follow the steps in this [link](https://github.com/korcankaraokcu/PINCE/wiki/Working-on-Java) if you want to work on Java games.
 
 ## "I run the AUR package and I'm having some issues."
-As stated [here](https://github.com/korcankaraokcu/PINCE?tab=readme-ov-file#users), **we're not the maintainers of the AUR package and do not officially support it!** Only raise an issue if you can reproduce the problem on our AppImages/local builds.
+**We're not the maintainers of the AUR package and do not officially support it!** Only raise an issue if you can reproduce the problem on our AppImages/local builds.
 
 The reason for this is that we've seen issues that are exclusive to AUR installs, which might be from the use of package versions that are not the ones enforced by us.
 
 **This does not mean that we won't help users that run the AUR package!** It just means "please make sure your issue does not happen only on AUR".
+
+## What about Nixpkgs version issues?
+Same as above ([AUR](https://github.com/korcankaraokcu/PINCE/wiki/Troubleshooting#i-run-the-aur-package-and-im-having-some-issues)) applies.
