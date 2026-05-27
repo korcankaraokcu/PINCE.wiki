@@ -23,7 +23,7 @@ The script editor has a bunch of conveniences to make life easier:
 - **Syntax highlighting**: Keywords, builtins, namespaces, strings (including f-strings), comments, numbers.
 
 ## What can I do here?
-You can start by clicking on **`Templates`** and then checking each one out to get a grasp of the basics.
+You can start by clicking on [**`Templates`**](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#templates) and then checking each one out to get a grasp of the basics.
 
 Once you have written a script, you can either press on **`Run -> Run current script`** or use the hotkey **`Ctrl+R`** to run the contents of the editor.
 
