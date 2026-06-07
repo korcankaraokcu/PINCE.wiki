@@ -20,17 +20,19 @@ We do have a list of distros we guarantee compatibility over [here](https://gith
 PINCE currently only supports x86 architecture so it will not work with Android devices that use ARM.
 
 ## Will ARM be supported in the future?
-Most likely yes. There were some plans to port PINCE to MacOS as well after doing some much needed work that would allow this port to happen (such as moving from GDB to LLDB for its friendlier API and porting libscanmem dependency to MacOS), but currently there's no definite timeline.
+Most likely yes. There were some plans to port PINCE to MacOS as well after doing some much needed work that would allow this port to happen (such as moving from GDB to LLDB for its friendlier API), but currently there's no definite timeline.
 
 Of course doing so would also allow PINCE to work with Android.
 
 ## Can PINCE work with WINE/Proton games?
 This project was designed for Linux native games but PINCE can still work with games running under WINE/Proton.
 
-Sometimes GDB or our libraries that we use don't tend to work well with games running under WINE/Proton, in which case we recommend switching to CE if you have issues.
+Sometimes GDB can be fussy with games running under WINE/Proton, but most if not all features should work the same as on native Linux games.
 
 ## Is there a way to convert CE tables to PINCE tables or use them?
-**No.** There's no functionality to convert CE to PINCE tables. Linux and Windows memory layouts may differ for the same game due to their different memory architectures, therefore it doesn't make sense to use a CE table for a Linux game even if you could.
+**No.** There's no functionality to convert CE to PINCE tables.
+
+Linux and Windows memory layouts may differ for the same game due to their different memory architectures, therefore it doesn't make sense to use a CE table for a Linux game even if you could.
 
 ## What about using a CE table directly inside PINCE for a WINE/Proton game?
 **The above still applies so no.** Table formats are different and PINCE won't read CE tables.
