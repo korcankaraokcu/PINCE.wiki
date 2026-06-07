@@ -11,10 +11,7 @@ If you encounter freezes/crashes while scanning, check to make sure you're not u
 
 Try reducing it to **`Int32`** or **`Float32`** first and try to find your variable that way. You can also use the **`BETWEEN`** scan type instead of **`UNKNOWN`** if you know the range of your value. If you can't find your variable this way then you can try with lower or higher Int/Float types.
 
-### Why does this happen with specific options?
-The reason for this is our variable scanning library, ***libscanmem***, holds the scanned variables in memory and doesn't cache them to a file on storage. This will cause a crash on systems with low available memory because for example using **`Int(any)`** and **`UNKNOWN`** scan type, you will pretty much hold all possible Int values in memory.
-
-Until this is changed so we can cache stuff to the disk once we reach a certain memory threshold, stay clear from using these expensive scanning options, unless you're attached to a small game that doesn't use much memory. AAA games and emulators will most likely give you a crash as these consume a lot of memory.
+Using a different **`Alignment`** setting other than Auto can also cause a higher memory usage because we store more matches the lower the value.
 
 ## "The values I find do not work anymore after restarting the game!"
 Most games won't store values as static addresses so you need to use [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) to find a persistent and static path to your value.
