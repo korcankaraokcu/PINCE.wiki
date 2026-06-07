@@ -10,22 +10,14 @@ The following steps outlined below will help you in learning how to use PINCE's 
  - We recommend leaving **`Advanced Options`** unticked unless you know what you're doing or you have a specific need for them.
  - ***Be warned though that increasing these parameters, especially Depth, will result in longer scan times and bigger pointer map files***.
 4. Click **`Scan`** and wait until the scan is done.
- - The progress bar might be stuck at 100% for some time, depending on how many pointers were found.
- - This is because the progress bar tracks the address scans but not the pointer resolving step. This will be changed later on to show resolving progress as well.
-5. You can now open the resulting **`.lmptr`** file inside the **`Pointer Scanner`** window by clicking on **`File -> Open`**.
+5. The resulting **`.lmptr`** file should automatically open inside the **`Pointer Scanner`** window once you dismiss the success popup.
 
-### Interpreting Scan Results
-Congratulations, you now have a pointer chain map file that ultimately points to your value address, where each line is a single chain.
+### Using Scan Results
+Congratulations, you now have a pointer chain map file that ultimately points to your value address, where each row is a single chain.
 
-You can now input one of these in the **`Add Address Manually`** dialog:
-1. Open up the dialog by pressing on the button with the same name in the Main Window.
-2. Check the **`Pointer`** checkbox to make the pointer fields appear.
-3. Taking the following example, **`kmines+0x272B0 -> 0x478 -> 0x570 -> 0x7B8 -> 0x7F0`**, input the fields like so:
- - Base Address: **`kmines+0x272B0`**
- - Offset 1: **`0x478`** ***(offset fields grow upwards so the first offset is at the bottom, press on **Add Offset** if you need more)***
- - Offset 2: **`0x570`**
- - Offset 3: **`0x7B8`**
- - Offset 4: **`0x7F0`**
+You can simply double click on a row to add it to your current address table.
+
+You can also select multiple rows (either with Ctrl+Click or Shift+Click) and then press Enter to add multiple rows at once to your address table.
 
 ## Multiple Scans Filtering
 ### "I've got a `.lmptr` file but most of the pointer chains inside do not work after restarting the game!"
@@ -39,7 +31,7 @@ The way to find consistent pointer chains is to restart the game after doing a s
 3. Choose a new location and name for the new map file which will only contain entries that appear in both files (stable paths).
 4. Press on Filter.
 
-You can now open the new result map file which should filtered out pointer chains that are not present in both scans.
+The new resulting map file should automatically open after you dismiss the success popup which will contain pointer chains that only appear in both files.
 
 ### Why Is This Important?
 Logically, if a pointer chain appears in multiple scans, then it's way more likely for this pointer chain to be permanent or persist through multiple restarts of the game.
