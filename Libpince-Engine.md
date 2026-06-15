@@ -25,14 +25,37 @@ The script editor has a bunch of conveniences to make life easier:
 ## What can I do here?
 You can start by clicking on [**`Templates`**](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#templates) and then checking each one out to get a grasp of the basics.
 
-Once you have written a script, you can either press on **`Run -> Run current script`** or use the hotkey **`Ctrl+R`** to run the contents of the editor.
+Once you have written a script, the quickest way to run it is the hotkey **`Ctrl+R`** (or **`Run -> Run selection`**). With nothing selected this runs the whole script and if you highlight a portion first it runs just that part instead.
 
-You can also highlight a portion of the script and then press on **`Run -> Run selection`** or use the hotkey **`Ctrl+Shift+R`** to run just the selected portion instead of the entire script contents.
+### Enable and disable sections
+A script can be split into two halves with `[ENABLE]` and `[DISABLE]` tags, the same way CE's Auto Assembler scripts are.
+
+Anything written before the first tag is a prelude that runs before both halves.
+
+- **`Run -> Run [ENABLE]`** or the hotkey **`Ctrl+Shift+E`** runs the prelude plus the `[ENABLE]` half.
+- **`Run -> Run [DISABLE]`** or the hotkey **`Ctrl+Shift+D`** runs the prelude plus the `[DISABLE]` half.
+- A script with no tags is treated as one big enable, so the whole thing just runs and there's nothing to disable.
+
+The tags are case-insensitive and any whitespace around them is ignored, so `[enable]` is just as fine as `[ENABLE]`. Splitting a script like this is what lets you toggle it on and off from the cheat table, see [Sending scripts to the cheat table](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#sending-scripts-to-the-cheat-table) below.
 
 ### How scripts run
-- Each editor tab has its own persistent namespace. Variables and functions you define in one run are still available the next time you press `Ctrl+R`. This is great for iterating so you can prepare some state in one run, then quickly fiddle with it via `Ctrl+Shift+R` on a selection.
+- Each editor tab has its own persistent namespace. Variables and functions you define in one run are still available the next time you run something.
+  - This is great for iterating so you can prepare some state in one run, then quickly fiddle with it via `Ctrl+R` on a selection. It also means something you grabbed in `[ENABLE]`, like an AOB scan result, is still around when you later run `[DISABLE]`, which is how the templates undo what they did.
 - Stdout, stderr, and Python tracebacks are captured and shown in the output pane. `print()` goes there, not to your terminal.
 - Closing a tab discards its namespace.
+
+## Sending scripts to the cheat table
+Once a script does what you want, you can push it into PINCE's address table as a toggleable entry, just like flipping a cheat on and off in CE.
+
+Press on **`Run -> Send to cheat table`** or use the hotkey **`Ctrl+Shift+T`**. You'll get asked for a name which becomes the entry's description and a new row shows up in the address table with `Script` as its type.
+
+- Ticking the row's checkbox runs the `[ENABLE]` half, unticking it runs the `[DISABLE]` half. A tagless script just runs whole when ticked and does nothing when unticked.
+- If the `[ENABLE]` run errors out, the checkbox unticks itself and shows you the error so a broken script won't sit there pretending to be active.
+- The namespace is kept between ticking on and off, so an `addr` or `cave` you set up in `[ENABLE]` is still there for `[DISABLE]` to clean up.
+
+To change an entry later, double click it or right click it and pick **`Edit script`** and it opens back up in the Libpince Engine. Your edits flow straight back into the saved script and renaming the row's description renames the tab too.
+
+Script entries get saved and loaded alongside the rest of your cheat table in `.pct` files.
 
 ## What functions do we have available?
 You have the entirety of `typedefs`, `utils` and `debugcore` namespaces included in the script editor. You can access the variables or functions from the namespaces by doing `debugcore.nop_instruction(addr, len)` as an example.
@@ -163,12 +186,14 @@ The `Templates` menu inserts a starter script at your cursor.
 
 Use them as skeletons where the boilerplate is done for you and the bits you need to fill in are obvious.
 
+Most of them come as `[ENABLE]`/`[DISABLE]` pairs that are ready to be sent to the cheat table where the enable half does the thing and the disable half puts it back. `Read/write address` is the odd one out and stays a plain one-shot script.
+
 | Template | What it does |
 |---|---|
 | **Read/write address** | The simplest: resolve an address, read an int, write it back changed. |
-| **AOB scan + NOP** | Scan for a pattern, NOP out the matched bytes. |
-| **AOB scan + patch** | Scan for a pattern, patch a specific instruction to something else (the example flips a conditional jump into an unconditional one). |
-| **Code injection** | The full detour: read the target instruction, allocate a code cave, jump there, run your code, optionally re-run the original, jump back. |
+| **AOB scan + NOP** | Scan for a pattern and NOP out the matched bytes, then restore them on disable. |
+| **AOB scan + patch** | Scan for a pattern and patch an instruction on enable, restore it on disable (the example turns a `-1` decrement into a `+2` so a value climbs instead of dropping). |
+| **Code injection** | The full detour: read the target instruction, allocate a code cave, jump there, run your code, optionally re-run the original, jump back. The disable half restores the original bytes and frees the cave. |
 
 ### A word on code injection safety
 The `Code injection` template handles the boring math (instruction-boundary alignment, cave layout, return-jump construction) but two things can still bite you when more than your target instruction gets pulled into the stolen window:
