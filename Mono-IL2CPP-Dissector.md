@@ -37,7 +37,7 @@ Expanding an assembly reveals all classes defined within it. Classes are shown w
 
 ### Fields and Methods
 Each class has two children: **Fields** and **Methods**.
-- **Fields**: shows all instance and static fields with their types and offsets. Static fields show their runtime address, while instance fields show the offset from the object's base address.
+- **Fields**: shows all instance and static fields with their types and offsets. Static fields show their runtime address, while instance fields show the offset from the object's base address. Const fields (compile-time constants) are shown as `const {type}` and have no runtime address.
 - **Methods**: lists all methods with their full signatures, including parameter types and return types.
 
 ## Searching and Filtering
@@ -81,6 +81,8 @@ The type name in brackets shows the referenced class. Each level accumulates the
 
 ***Note: Drilling is limited to 16 levels deep to prevent infinite loops in circular references.***
 
+If a reference field's type cannot be resolved (for example, if it's a generic type parameter or an interface), you'll see `(type could not be resolved)` instead of the nested fields.
+
 ## Finding Instances
 The **`Find Instances`** feature scans the game's memory to locate all live objects of a particular class. This is very useful when you need to find "which of these 500 enemies is the one I'm looking at" or "where are all the Player objects in memory".
 
@@ -98,7 +100,7 @@ Right-clicking on an instance in the Find Instances window gives you additional 
 - **`Add to Address List`**: Adds the object's base address to the address table.
 - **`Dissect as Structure`**: Opens the Structure view on this specific instance.
 - **`Copy Address`**: Copies the object's address to the clipboard.
-- **`Invoke`**: A submenu listing all the class's methods, pre-configured to run on this specific instance.
+- **`Invoke`**: A submenu listing all the class's methods. Selecting one opens the Invoke dialog with the instance pointer already filled in, so you can call methods directly on that specific object.
 
 ***Note: The instance scan is capped at 2000 results to keep the UI responsive. If you have more objects, consider narrowing your search or using other filtering techniques.***
 
@@ -116,7 +118,7 @@ The invoke dialog handles different parameter types:
 - **Primitives** (int, float, bool, etc.): Simple text input with appropriate parsing.
 - **Strings**: Text input for managed string arguments.
 - **Objects**: Hex address input for object references.
-- **Structs (value types)**: If the struct contains only primitive fields, you get individual inputs for each field. Otherwise, you enter the raw bytes in hex.
+- **Structs (value types)**: If the struct contains only primitive fields, you get individual inputs for each field. Otherwise, you enter the raw bytes in hex, with a hint showing the expected byte count (like `24 raw bytes (hex)`).
 
 ### Return Values
 After calling a method, the result is displayed at the bottom of the dialog:
@@ -135,15 +137,25 @@ Once you understand a class's layout, you can export it as a PINCE structure def
 1. Right-click on a class and select **`Export as Structure`**.
 2. PINCE creates a structure with all instance fields, including inherited ones.
 3. Reference type fields become pointers to nested structures.
-4. Value type fields (structs like Vector3) are inlined if their fields are all primitives.
+4. Value type fields (structs like Vector3) are inlined if their fields are all primitives, otherwise they become byte arrays.
 5. The structure appears in your Structure list and can be applied to any address.
 
+If a structure with the same name already exists, PINCE appends a counter (like `Player_1`, `Player_2`) to avoid conflicts.
+
 ### Managed Strings
-When a class has `System.String` fields, PINCE automatically creates a `System.String` structure that handles the managed string layout:
-- **vtable_ptr**: The object's type identifier
-- **sync**: Synchronization block
-- **length**: The string's character count
-- **chars**: The UTF-16 character data
+When a class has `System.String` fields, PINCE automatically creates a `System.String` structure that handles the managed string layout. The offsets differ between 32-bit and 64-bit:
+
+**64-bit:**
+- **vtable_ptr** (0x00): The object's type identifier
+- **sync** (0x08): Synchronization block
+- **length** (0x10): The string's character count
+- **chars** (0x14): The UTF-16 character data
+
+**32-bit:**
+- **vtable_ptr** (0x00): The object's type identifier
+- **sync** (0x04): Synchronization block
+- **length** (0x08): The string's character count
+- **chars** (0x0C): The UTF-16 character data
 
 When you apply this structure to an address in the address table, PINCE dynamically calculates the correct length for the string preview.
 
@@ -187,6 +199,11 @@ If **`Find Instances`** returns no results:
 1. Make sure the game is actually running and has created instances of the class.
 2. Some classes might be abstract or only used as base classes.
 3. The class might use a custom allocator that doesn't follow the standard object layout.
+
+If you see the error "Could not resolve an instance marker for this class", it means the runtime doesn't expose the type information needed to identify instances. This can happen with certain IL2CPP builds or stripped assemblies.
+
+### Static Field Errors
+If you try to add a static field to the address table and see "Static field address is unavailable for this runtime", it means the collector couldn't resolve the field's address. This is more common with IL2CPP games where static fields are stored differently than in Mono.
 
 ### Combining with Native Code Analysis
 The Dissector shows you the managed layer, but the actual game logic often lives in native code (especially in IL2CPP games where managed methods are compiled to native). Use **`Disassemble`** on methods to see the native implementation, then apply your normal reverse engineering techniques.
