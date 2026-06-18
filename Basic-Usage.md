@@ -53,20 +53,7 @@ You can find more info about the Address Table [here](https://github.com/korcank
 ## Freezing Variables
 Clicking on the Freeze button of your variable in the address table will cause the current value to be frozen so it won't change at all.
 
-This comes with a small caveat as the way this feature works is by constantly writing the current value to the variable's address, which means that if your variable is changing faster than we can write, you might still get some unintended behaviour.
-
-One example is taking damage higher than your current health in one go and the game checking your health before we could write it back in time, which will cause you to die.
-
-You can change the freeze writing interval by going to **`Settings -> General`** and changing the **Freeze Interval** value which by default is set to 100ms (write value every 100 ms).
-
-### Different types of freeze
-Clicking on the small (near invisible) box to the right of the Freeze box while Freeze is active will cycle between different types of freeze.
-
-The first type will be with a green up arrow and check mark, which means the variable is allowed to increase in value but not decrease at all. One good use case for this is money variables, you want your money to increase but never decrease, allowing infinite purchases.
-
-The second type will be with a red down arrow and check mark, which means the variable is allowed to decrease in value but not increase at all. One good use case for this is if you have a resource that's bad the more it increases so you want it to either stay at the same value or decrease.
-
-Of course you could also just set your variable to a good value and use the normal Freeze to stay there but it's good to know you also have options for different freezing behaviours.
+More info on Freezing [here](https://github.com/korcankaraokcu/PINCE/wiki/Address-Table-and-Sessions#freezing-values).
 
 ## Memory Viewer
 The Memory Viewer is your main window for advanced reverse engineering. You can open it from the main window. It has several sections:
