@@ -67,7 +67,7 @@ The second type will be with a red down arrow and check mark, which means the va
 Of course you could also just set your variable to a good value and use the normal Freeze to stay there but it's good to know you also have options for different freezing behaviours.
 
 ## Memory Viewer
-The Memory Viewer is your main window for advanced reverse engineering. You can open it from the main window or by pressing **Ctrl+M**. It has several sections:
+The Memory Viewer is your main window for advanced reverse engineering. You can open it from the main window. It has several sections:
 - **Hex Editor**: View and edit raw memory bytes
 - **Disassembly View**: See the assembly instructions being executed
 - **Register View**: Monitor CPU register values
