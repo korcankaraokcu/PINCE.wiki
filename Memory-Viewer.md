@@ -4,11 +4,11 @@ The Memory Viewer is PINCE's main tool for inspecting and modifying a process's 
 ## How to Access It
 You can open the Memory Viewer in several ways:
 - Click the **Memory View** button in the main window
-- Right click on any address in the address table or scan results and select **Browse Memory Region** (Ctrl+B) or **Disassemble Address** (Ctrl+D)
+- Right click on any address in the address table or scan results and select **Browse this memory region** (Ctrl+B) or **Disassemble this address** (Ctrl+D)
 
 ## Layout
 The Memory Viewer is split into four main panes:
-- **Disassembly Pane (top-left):** Shows the program's assembly instructions. This is where you'll spend most of your time when reverse engineering. Each line shows an address, the machine code bytes, the assembly instruction and comments. You can scroll through the entire program's code, set breakpoints and step through instructions one at a time.
+- **Disassembly Pane (top-left):** Shows the program's assembly instructions. This is where you'll spend most of your time when reverse engineering. Each line shows an address, the opcodes, the assembly instruction and comments. You can scroll through the entire program's code, set breakpoints and step through instructions one at a time.
 - **Registers Pane (top-right):** Shows the current values of all CPU registers (EAX, EBX, ECX, EDX, ESI, EDI, ESP, EBP, EIP and flags). These values update in real time as you step through code or when the program hits a breakpoint. The register values are essential for understanding what the current instruction is doing.
 - **Hex Dump Pane (bottom-left):** Displays raw memory bytes in hexadecimal format. This is useful for viewing data structures, strings or any non-code memory. You can edit bytes directly here and the changes are written to the process memory immediately.
 - **Stack Pane (bottom-right):** Displays the program's stack, which is where local variables, function parameters and return addresses are stored. The stack grows downward in memory and you can see the values pushed and popped as functions are called and return.
@@ -16,55 +16,55 @@ The Memory Viewer is split into four main panes:
 ## Disassembly Pane
 The disassembly pane shows four columns:
 - **Address:** The memory address of the instruction
-- **Bytes:** The raw machine code bytes (in hex)
+- **Opcodes:** The raw machine code bytes (in hex)
 - **Instruction:** The assembly instruction in human-readable format
-- **Comments:** User-defined comments and annotations for instructions
+- **Comment:** User-defined comments and annotations for instructions
 
 You can right click on any instruction to access a context menu with these options:
-- **Go to Expression (Ctrl+G):** Opens a dialog where you can enter an address, symbol name or GDB expression to jump to. This is useful for quickly navigating to specific functions or memory locations without scrolling.
+- **Go to expression (Ctrl+G):** Opens a dialog where you can enter an address, symbol name or GDB expression to jump to. This is useful for quickly navigating to specific functions or memory locations without scrolling.
 - **Back:** Returns to the previously viewed address in the disassembly pane. This works like a browser's back button, letting you retrace your navigation steps through the code.
-- **Show in Hex View (Ctrl+H):** Jumps the hex dump pane to show the memory at this instruction's address. This lets you see the raw bytes of the instruction or data it references.
-- **Follow (Space):** If the current instruction references another memory address (like a jump instruction or a data reference), this jumps to that target address. For example, if you're looking at `jmp 0x401000`, pressing Space takes you to 0x401000.
+- **Show this address in HexView (Ctrl+H):** Jumps the hex dump pane to show the memory at this instruction's address. This lets you see the raw bytes of the instruction or data it references.
+- **Follow (Space):** If the current instruction references another memory address (like a jump instruction or a data reference), this jumps to that target address. For example, if you're looking at **`jmp 0x401000`**, pressing Space takes you to **`0x401000`**.
 - **Examine Referrers (Ctrl+E):** Shows a list of all instructions in the program that jump to or call this address. This is essential for finding all the places where a function is called or where execution flows to a specific location.
-- **Bookmark Address (Ctrl+B):** Adds this address to your bookmarks list for quick navigation later. Bookmarks are saved with your session and let you quickly jump back to important locations.
-- **Delete Bookmark:** Removes a bookmark from this address. This option only appears if the address is already bookmarked.
-- **Change Comment:** Edits the comment text for a bookmarked address. Comments help you remember what each important location does, like "health check" or "damage calculation".
-- **Go to Bookmark Address:** Opens a submenu showing all your bookmarked addresses. Selecting one jumps directly to that location in the disassembly pane.
+- **Bookmark this address (Ctrl+B):** Adds this address to your bookmarks list for quick navigation later. Bookmarks are saved with your session and let you quickly jump back to important locations.
+- **Delete this bookmark:** Removes a bookmark from this address. This option only appears if the address is already bookmarked.
+- **Change comment:** Edits the comment text for a bookmarked address. Comments help you remember what each important location does, like "health check" or "damage calculation".
+- **Go to bookmarked address:** Opens a submenu showing all your bookmarked addresses. Selecting one jumps directly to that location in the disassembly pane.
 - **Toggle Breakpoint (F5):** Sets a breakpoint on this instruction. When the program runs and reaches this address, it will pause execution so you can inspect registers, memory and step through the code. Press F5 again on the same instruction to remove the breakpoint.
-- **Change Breakpoint Condition:** Adds a condition to an existing breakpoint so it only triggers when certain criteria are met. For example, you might set a breakpoint to only pause when EAX equals a specific value, letting the program run normally at other times.
-- **Edit Instruction:** Opens a dialog to modify the assembly instruction at this address. The new instruction is written directly to the process memory. This is how you change program behavior, like replacing a conditional jump with an unconditional one.
-- **Replace with NOPs:** Replaces the current instruction with NOP (no-operation) instructions. This effectively disables the instruction without breaking the code structure. Useful for removing checks or disabling functionality.
-- **What Accesses Instruction:** Finds what code accesses this instruction's address. This sets up a watchpoint on the instruction itself to see when it's being executed or modified.
-- **Trace Instructions (Ctrl+T):** Opens a dialog to start recording execution flow. PINCE will log each instruction as it executes, letting you see the exact path the program took. This is useful for understanding complex code paths or finding where a specific value gets modified.
-- **Dissect Region (Ctrl+D):** Analyzes the memory region around this address to identify code patterns, function boundaries and call graphs. This helps you understand the structure of the code and find related functions.
+- **Add/Change condition for breakpoint:** Adds a condition to an existing breakpoint so it only triggers when certain criteria are met. For example, you might set a breakpoint to only pause when EAX equals a specific value, letting the program run normally at other times.
+- **Edit instruction:** Opens a dialog to modify the assembly instruction at this address. The new instruction is written directly to the process memory. This is how you change program behavior, like replacing a conditional jump with an unconditional one.
+- **Replace instruction with NOPs:** Replaces the current instruction with NOP (no-operation) instructions. This effectively disables the instruction without breaking the code structure. Useful for removing checks or disabling functionality.
+- **Find out which addresses this instruction accesses:** Finds what memory addresses this instruction accesses. This sets up a tracking breakpoint on the instruction itself to see which addresses it reads from or writes to when it executes.
+- **Break and trace instructions (Ctrl+T):** Opens a dialog to start recording execution flow. PINCE will log each instruction as it executes, letting you see the exact path the program took. This is useful for understanding complex code paths or finding where a specific value gets modified.
+- **Dissect this region (Ctrl+D):** Analyzes the memory region around this address to identify code patterns, function boundaries and call graphs. This helps you understand the structure of the code and find related functions.
 - **Refresh (R):** Reloads the disassembly view from the process memory. Use this if the display seems out of sync or after making changes to verify they took effect.
 - **Copy to Clipboard:** Opens a submenu with options to copy different parts of the selected instruction:
-  - **Copy Address:** Copies just the memory address
-  - **Copy Bytes:** Copies the raw machine code bytes
-  - **Copy Instr:** Copies the assembly instruction text
-  - **Copy Comment:** Copies the comment text
-  - **Copy All:** Copies all columns (address, bytes, instruction, comment) separated by tabs
+    - **Copy Address:** Copies just the memory address
+    - **Copy Bytes:** Copies the raw machine code bytes
+    - **Copy Instruction:** Copies the assembly instruction text
+    - **Copy Comment:** Copies the comment text
+    - **Copy All:** Copies all columns (address, bytes, instruction, comment) separated by tabs
 
 ## Hex Dump Pane
 The hex dump pane shows memory in a traditional hex editor layout with addresses on the left, hex bytes in the middle and ASCII representation on the right. You can right click to access:
-- **Edit:** Opens a dialog showing the selected bytes in both hex and ASCII format. You can modify the values directly and the changes are written to the process memory immediately when you confirm. This is how you change data values, strings,or any other non-code memory.
-- **Go to Expression (Ctrl+G):** Opens a dialog where you can enter an address or expression to jump to. This lets you quickly navigate to specific memory locations without scrolling.
-- **Disassemble Address (Ctrl+D):** Switches the disassembly pane to show the code at this address. This is useful when you're looking at data in the hex view and want to see what code is nearby or what code references this data.
-- **Add to Address List (Ctrl+A):** Adds the selected address to the main address table in the main window. You'll be prompted to enter a description and select the value type. This lets you monitor and modify this memory location from the main interface.
+- **Edit:** Opens a dialog showing the selected bytes in both hex and ASCII format. You can modify the values directly and the changes are written to the process memory immediately when you confirm. This is how you change data values, strings or any other non-code memory.
+- **Go to expression (Ctrl+G):** Opens a dialog where you can enter an address or expression to jump to. This lets you quickly navigate to specific memory locations without scrolling.
+- **Disassemble this address (Ctrl+D):** Switches the disassembly pane to show the code at this address. This is useful when you're looking at data in the hex view and want to see what code is nearby or what code references this data.
+- **Add this address to address list (Ctrl+A):** Adds the selected address to the main address table in the main window. You'll be prompted to enter a description and select the value type. This lets you monitor and modify this memory location from the main interface.
 - **Copy (Ctrl+C):** Copies the selected bytes to the clipboard. If you're selecting from the hex side, it copies the hex values. If you're selecting from the ASCII side, it copies the text representation.
 - **Refresh (R):** Reloads the hex view from the process memory. Use this to see the latest values after the program has modified memory or after you've made changes elsewhere.
 - **Set Watchpoint:** Opens a submenu to set a watchpoint on the selected address range. Watchpoints pause the program when the memory is accessed:
-  - **Write Only:** Pauses when the program writes to this memory location
-  - **Read Only:** Pauses when the program reads from this memory location
-  - **Both:** Pauses when the program reads from or writes to this memory location
-Watchpoints are essential for finding where values are modified or where data is read.
-- **Change Breakpoint Condition:** If a watchpoint is already set on this address, this lets you add a condition so it only triggers when certain criteria are met.
+    - **Write Only:** Pauses when the program writes to this memory location
+    - **Read Only:** Pauses when the program reads from this memory location
+    - **Both:** Pauses when the program reads from or writes to this memory location
+- **Add/Change condition for breakpoint:** If a watchpoint is already set on this address, this lets you add a condition so it only triggers when certain criteria are met.
 - **Delete Breakpoint:** Removes an existing watchpoint from the selected address range, allowing the program to access that memory without pausing.
 
 ## Registers Pane
 The registers pane displays all CPU registers and their current values. This is crucial for understanding what the current instruction is doing. For example, if you see **`mov eax, [ebx+4]`**, you need to know what's in EBX to understand what memory address is being accessed. The registers update automatically as you step through code or hit breakpoints.
+
 ## Stack Pane
-The stack pane shows the program's stack memory. By default, it starts in stack trace mode showing the function call history. You can toggle between two views:
+The stack pane shows the program's stack memory. By default, it starts in stack trace mode showing the function call history. You can toggle between two views using the context menu.
 
 **Stack Trace View (default):** Shows the call stack with two columns:
 - **Return Address:** The address where execution will return after the function completes
@@ -75,29 +75,40 @@ The stack pane shows the program's stack memory. By default, it starts in stack 
 - **Value:** The actual value stored at that stack location
 - **Points to:** If the value looks like a pointer, this shows what it points to (either an address or a string)
 
-You can right click on any stack entry to access:
-- **Full Stack:** Switches from stack trace view to the full stack view showing actual stack memory. This lets you see all the values on the stack, not just the function call history.
-- **Stacktrace:** Switches from full stack view back to the stack trace view showing function call history. This shows you which functions called which other functions to get to the current point in execution.
-- **Toggle Stack From SP/BP:** Toggles between showing the stack starting from the Stack Pointer (SP) or the Base Pointer (BP). SP shows the current top of the stack, while BP shows the stack frame of the current function. Different situations call for different views.
-- **Copy to Clipboard:** Opens a submenu to copy different parts of the selected stack entry:
-  - **Copy Return Address:** Copies the return address (in stack trace view)
-  - **Copy Frame Address:** Copies the frame address (in stack trace view)
-  - **Copy Address:** Copies the stack pointer address (in full stack view)
-  - **Copy Value:** Copies the value stored at that stack location (in full stack view)
-  - **Copy Points to:** Copies what the value points to (in full stack view)
-- **Refresh (R):** Reloads the stack view from the process memory. Use this to see the latest stack state after stepping through code or after the program has executed.
-- **Disassemble Value Pointer (Ctrl+D):** Takes the value from the selected stack entry and shows it in the disassembly pane. This is useful when a stack value looks like a code address and you want to see what instruction is at that location.
-- **Hexview Value Pointer (Ctrl+H):** Takes the value from the selected stack entry and shows it in the hex dump pane. This is useful when a stack value looks like a data address and you want to see what data is stored there.
+The context menu changes depending on which view is active.
+
+**Stack Trace View context menu:**
+- **Full Stack:** Switches to the full stack view showing actual stack memory. This lets you see all the values on the stack, not just the function call history.
+- **Copy to Clipboard:** Opens a submenu:
+    - **Copy Return Address:** Copies the return address
+    - **Copy Frame Address:** Copies the frame address
+- **Refresh (R):** Reloads the stack view from the process memory.
+
+**Full Stack View context menu:**
+- **Stacktrace:** Switches back to the stack trace view showing function call history. This shows you which functions called which other functions to get to the current point in execution.
+- **Toggle stack from BP/SP register:** Toggles between showing the stack starting from the Stack Pointer (SP) or the Base Pointer (BP). SP shows the current top of the stack, while BP shows the stack frame of the current function. Different situations call for different views.
+- **Copy to Clipboard:** Opens a submenu:
+    - **Copy Address:** Copies the stack pointer address
+    - **Copy Value:** Copies the value stored at that stack location
+    - **Copy Points to:** Copies what the value points to
+- **Refresh (R):** Reloads the stack view from the process memory.
+- **Disassemble 'value' pointer address (Ctrl+D):** Takes the value from the selected stack entry and shows it in the disassembly pane. This is useful when a stack value looks like a code address and you want to see what instruction is at that location.
+- **Show 'value' pointer in HexView (Ctrl+H):** Takes the value from the selected stack entry and shows it in the hex dump pane. This is useful when a stack value looks like a data address and you want to see what data is stored there.
 
 ## Debug Controls
 The Memory Viewer includes a full debugger with controls in the toolbar and Debug menu:
-- **Run/Break:** Toggles between running the program and breaking (pausing) execution. When the program is running, it executes normally until it hits a breakpoint or you manually break. When broken, you can inspect memory, step through code and modify values.
+- **Run:** Continues running the program. It executes normally until it hits a breakpoint or you manually break.
+- **Break:** Pauses execution. When broken, you can inspect memory, step through code and modify values.
 - **Step (F7):** Executes exactly one instruction and then pauses. This is the most granular way to watch the program execute, letting you see every single operation. If the instruction is a function call, Step will enter that function and pause at its first instruction.
 - **Step Over (F8):** Executes the next instruction, but if it's a function call, it runs the entire function and pauses after it returns. This lets you skip over functions you don't care about while still stepping through the code you're interested in.
 - **Execute Till Return (Shift+F8):** Runs the program until the current function returns to its caller. This is useful when you've stepped into a function and want to quickly get back out without stepping through every instruction.
 - **Set Address (Shift+F4):** Changes the instruction pointer (EIP/RIP) to a new address. This effectively jumps program execution to a different location. Use with caution as jumping to arbitrary addresses can crash the program.
 - **Toggle Breakpoint (F5):** Sets or removes a breakpoint on the currently selected instruction in the disassembly pane. This is a quick way to manage breakpoints without using the right-click menu.
 - **Toggle Attach:** Toggles whether PINCE is attached to the process. When detached, the program runs normally without any debugging. When attached, you can use all the debugging features. Some games detect debugging, so detaching can help avoid detection.
+
+## File Menu
+The File menu has one item:
+- **Load Trace:** Loads a previously saved trace file and opens the trace window.
 
 ## View Menu
 The View menu lets you access various information windows:
