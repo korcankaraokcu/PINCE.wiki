@@ -48,6 +48,8 @@ The address table is where your found variables live. You can add entries by dou
 
 You can also manually add addresses by clicking the **`Add Address Manually`** button, which is useful when you know an address from disassembly or other sources.
 
+You can find more info about the Address Table [here](https://github.com/korcankaraokcu/PINCE/wiki/Address-Table-and-Sessions).
+
 ## Freezing Variables
 Clicking on the Freeze button of your variable in the address table will cause the current value to be frozen so it won't change at all.
 
