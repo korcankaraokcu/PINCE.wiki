@@ -136,7 +136,7 @@ After calling a method, the result is displayed at the bottom of the dialog:
 For instance methods, you need to provide a valid object pointer. The **`Find Instance`** button scans for live objects of the class and lets you pick one. If the class has a singleton pattern (like `Player.Instance`), the dialog tries to use that automatically.
 
 ## Exporting as Structure
-Once you understand a class's layout, you can export it as a PINCE structure definition. This integrates with PINCE's [Structure system](link-to-structure-wiki), letting you view and edit object fields with proper type information.
+Once you understand a class's layout, you can export it as a PINCE structure definition. This integrates with PINCE's [Structure system](https://github.com/korcankaraokcu/PINCE/wiki/Structures), letting you view and edit object fields with proper type information.
 
 ### How to Export
 1. Right-click on a class and select **`Export as Structure`**.
