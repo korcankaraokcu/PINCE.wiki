@@ -21,6 +21,6 @@
 ### Advanced
 - [Libpince Engine](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine)
 - [Modifying Game Code](https://github.com/korcankaraokcu/PINCE/wiki/Modifying-Game-Code)
-- [Mono Dissector](https://github.com/korcankaraokcu/PINCE/wiki/Mono-Dissector)
+- [Mono/IL2CPP Dissector](https://github.com/korcankaraokcu/PINCE/wiki/Mono-IL2CPP-Dissector)
 - [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers)
 - [Pointer Scanner](https://github.com/korcankaraokcu/PINCE/wiki/Pointer-Scanner)
