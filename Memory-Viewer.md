@@ -1,4 +1,3 @@
-# Memory Viewer
 The Memory Viewer is PINCE's main tool for inspecting and modifying a process's memory at the assembly level. It shows you the raw disassembly, hex dump, CPU registers and stack, letting you see exactly what the program is doing in real time.
 
 ## How to Access It
