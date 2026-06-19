@@ -1,4 +1,3 @@
-# Scanning
 The scan interface is where you find memory addresses by searching for specific values. PINCE uses a filter-based approach like CE: you start with a broad search, then narrow it down by performing additional scans as the value changes in the game.
 
 ## Scan Workflow
