@@ -1,4 +1,3 @@
-# Library Injection
 Library injection lets you load your own code into a running process. This is useful for hooking functions, modifying behavior at a deeper level or adding custom functionality that can't be achieved with simple memory edits.
 
 PINCE supports two types of library injection:
