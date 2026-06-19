@@ -15,7 +15,10 @@ This results in the address for Player's HP to be random every time you restart 
 ## How do they solve the issue of variables being random?
 There are a lot of ways where pointers' address tracing solves this issue, but a common one is by finding a stable pointer chain (which can be composed from just one pointer or multiple nested pointers) that persists on relaunch which points to your desired value.
 
-Going in-depth about how they work is a bit out of scope for this quick introduction so if you want to dive into how you can use them, you can check out this [Cheat Engine tutorial](https://www.youtube.com/watch?v=rBe8Atevd-4). Even though we don't have CE's pointer scanner interface, most of the principles there apply here as well.
+Going in-depth about how they work is a bit out of scope for this quick introduction so if you want to dive into how you can use them, you can check out this [Cheat Engine tutorial](https://www.youtube.com/watch?v=rBe8Atevd-4). Most of the principles there apply here as well.
 
 ## How do we find pointers in PINCE?
 We do have an experimental scanner that has the instructions split off into its own [tutorial page](https://github.com/korcankaraokcu/PINCE/wiki/Pointer-Scanner).
+
+## Adding Pointers Manually
+You can also add pointer chains manually to your address table via the **Add Address Manually** dialog. Check the **Pointer** checkbox at the bottom to switch to pointer mode, then enter a **Base Address** (which can be any [GDB Expression](https://github.com/korcankaraokcu/PINCE/wiki/GDB-Expressions) like a module name or register) and add offsets with the **Add Offset** button. The dialog will show a live preview of each dereference step so you can verify your chain resolves correctly before adding it.
