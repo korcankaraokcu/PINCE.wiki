@@ -48,7 +48,7 @@ Bookmarked addresses are highlighted in the disassembly view:
 When multiple states overlap, colors are combined:
 - **Yellow** for PC + Bookmark
 - **Magenta** for Breakpoint + Bookmark
-- **Green** for PC + Breakpoint + Bookmark
+- **Green** for PC + Breakpoint
 
 ## How Bookmarks Work
 Bookmarks store three pieces of information:
