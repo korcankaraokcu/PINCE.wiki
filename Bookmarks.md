@@ -1,4 +1,3 @@
-# Bookmarks
 Bookmarks let you mark important addresses in the disassembly view with comments. They're saved as part of session files and automatically relocated when you restart the game or reattach to a process.
 
 ## Opening the Bookmarks Window
