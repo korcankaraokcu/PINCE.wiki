@@ -1,4 +1,3 @@
-# Address Table & Sessions
 The address table is where you keep track of all the memory addresses you've found during your search. Every important value, pointer or piece of code you discover gets added here so you can monitor and modify it in real time.
 
 Sessions let you save your entire address table along with bookmarks, notes and structures to a file, so you can pick up where you left off later.
