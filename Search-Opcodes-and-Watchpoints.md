@@ -1,4 +1,3 @@
-# Search Opcodes & Watchpoints
 These two features help you find code that interacts with specific memory addresses or matches certain instruction patterns.
 
 ## Search Instructions
