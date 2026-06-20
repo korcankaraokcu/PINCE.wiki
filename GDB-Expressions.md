@@ -6,6 +6,7 @@ PINCE delegates all expression evaluation to **`gdb.parse_and_eval()`** so anyth
 ## Where You Can Use Them
 GDB expressions are accepted in many input fields throughout PINCE:
 - **Add Address Manually** dialog - the **Address** field and the **Base Address** field (for pointer chains). Whatever you type is stored as-is and resolved on every refresh
+- **Structures** (base address in **`View at address`**/**`Add to address`** table and when editing a structure row's address)
 - **Memory Viewer** - right click the Disassembly pane or Hex View and select **`Go to expression[Ctrl+G]`**. A dialog titled **Enter the expression** pops up
 - **Hex Edit** dialog - the **Address** field at the top
 - **Bookmarks** - right click the bookmark list and select **Add new entry**, then type an expression in the dialog
@@ -40,7 +41,7 @@ You can reference module bases by name and add an offset:
 - **`game.exe+0x10`**
 - **`libc.so.6+0x1000`**
 
-This works as a fallback when GDB can't parse the expression directly. PINCE looks up the module's base address from the memory regions and adds the offset.
+When GDB can't parse the expression directly, PINCE replaces each module name with its base address (looked up from the memory regions) and retries. This works anywhere in an expression, not only as a standalone **`module+offset`**, so a module-relative address can appear inside a larger expression (e.g. **`*(long*)(game.exe+0x10)+0x20`**).
 
 ### Module Indexing
 If a module is loaded multiple times you can pick a specific instance with bracket indexing:
