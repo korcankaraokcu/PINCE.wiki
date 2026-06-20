@@ -53,6 +53,16 @@ Once you've defined a structure, you can view it at any address:
 2. Click **`View at address…`**.
 3. Enter the base address in the dialog that pops up.
 
+> **Base address formats**
+>
+> The field accepts any [GDB expression](https://github.com/korcankaraokcu/PINCE/wiki/GDB-Expressions), not only a raw hex value:
+> - absolute address: `0x7f1234abcd`
+> - symbol: `g_player`
+> - module-relative address: `libgame.so+0x4F2A10` (resolved against the process's loaded modules)
+> - pointer dereference: `*(long*)(libgame.so+0x18)` to base the structure on whatever a pointer currently points to
+>
+> The same formats apply when adding to the address table and when changing a base by double-clicking a structure row's address column.
+
 ### From the Address Table
 Right-click on any entry in the address table and hover over **`View as structure`**. You'll see a submenu listing all your defined structures. Pick one and the Structure View opens at that entry's address.
 
@@ -80,7 +90,7 @@ You can push an entire structure's members into the address table as a group:
 ### From the Structures Window
 1. Select your structure in the Structures window.
 2. Click **`Add to address table`**.
-3. Enter the base address.
+3. Enter the base address (see [Base address formats](#viewing-a-structure) under Viewing a Structure).
 
 ### From the Structure View
 Click the **`Add to address table`** button at the bottom of the Structure View window. This uses the view's current base address, so you don't need to re-enter it.
@@ -96,6 +106,8 @@ Structure rows have some limitations compared to normal entries:
 - **No freeze**: The freeze checkbox on a structure row just unchecks itself as you can't freeze the parent row. Individual child members can still be frozen though.
 - **No "View as structure"**: Right-clicking a structure row doesn't show the **`View as structure`** submenu since it's already a structure.
 - **Relative addresses**: Child rows show their offset as the address (like **`+0x10`**) rather than the resolved absolute address. The resolved address is used internally for reads and writes.
+
+**Note:** A pointer-dereference base (e.g. `*(long*)(libgame.so+0x18)`) is resolved when the row is added and re-resolved on a manual table refresh. ***It does not automatically follow a pointer that moves on its own.*** This is done to avoid the cost of a GDB call on each automatic address table refresh which happens very frequently (every 0.5s by default).
 
 ## Editing and Deleting
 - **`Edit`**: Modify an existing structure's name or members. Double-clicking a structure in the list also opens the editor.
