@@ -27,8 +27,9 @@ The scan dialog (titled **Scan for Pointers**) has these fields:
 - **Advanced Options:** Checkbox to reveal advanced settings. Leave unchecked unless you know what you're doing
 
 ### Advanced Options
+- **Scan Scope:** **Basic**, **Normal**, **Read+Write** or **Full** (default: Normal)
 - **Endianness:** **Native**, **Little** or **Big** (default: Native)
-- **Pointer Size:** **8 Bytes** or **4 Bytes** (default: 8 Bytes)
+- **Pointer Size:** **8 Bytes** or **4 Bytes** (default: 8 for 64bits, 4 for 32bits inferior processes)
 - **Max Depth:** Maximum number of pointers in a chain (default: 5). Increasing this results in longer scan times and bigger map files
 - **Max Positive Offset:** Maximum offset value searched forward (default: 0x800, step: 0x4)
 - **Max Negative Offset:** Maximum offset value searched backward (default: 0x0, step: 0x4)
