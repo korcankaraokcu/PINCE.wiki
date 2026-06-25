@@ -1,4 +1,8 @@
-Bookmarks let you mark important addresses in the disassembly view with comments. They're saved as part of session files and automatically relocated when you restart the game or reattach to a process.
+Bookmarks let you mark important addresses in the disassembly view with comments. They're useful for keeping track of code you want to come back to, like the instruction that changes health, ammo, inventory, timers, etc.
+
+Bookmarks are mainly for code locations. If you want to track a value, use the address table instead. A common setup is to bookmark the code that writes to a value and keep the value itself in the address table.
+
+Bookmarks are saved as part of session files and PINCE tries to relocate them when you restart the game or reattach to the same process.
 
 ## Opening the Bookmarks Window
 Open it from the Memory Viewer menu: **`View -> Bookmarks`**
@@ -18,12 +22,14 @@ When you bookmark an address, you'll be prompted with **Enter the comment for bo
 If you try to bookmark an address that's already bookmarked, you'll see **This address has already been bookmarked**.
 
 ### Restrictions
-Bookmarks cannot be created for addresses in the **heap** or **stack** regions. These regions change location on every run, so bookmarks there wouldn't be relocatable.
+Bookmarks cannot be created for addresses in the **heap** or **stack** regions. These regions change location on every run, so PINCE cannot relocate them reliably.
+
+If you try to bookmark a heap or stack address, PINCE won't add it.
 
 ## Managing Bookmarks
 ### From the Bookmarks Window
 Right click in the bookmark list for these options:
-- **Add new entry** - opens a dialog with **Enter the expression** where you can type an address or expression to bookmark
+- **Add new entry** - opens a dialog with **Enter the expression** where you can type a raw address or a GDB expression
 - **Change comment** - lets you edit the comment for the selected bookmark
 - **Delete[Del]** - removes the selected bookmark
 - **Refresh[R]** - reloads the bookmark list
@@ -55,9 +61,18 @@ Bookmarks store three pieces of information:
 - **Comment** - your description
 - **Address region details** - the memory region name, offset within that region and the region's index among same-named regions
 
-When you load a session or reattach to a process, bookmarks are automatically relocated using the stored region details. The bookmark system looks up the same memory region by name and index, then applies the stored offset to calculate the new address.
+When you load a session or reattach to the same process, PINCE relocates bookmarks using the stored region details. It looks up the same memory region by name and index, then applies the stored offset to calculate the new address.
 
 Bookmarks are saved as part of session files (.pct format). They're included in the session data alongside the address table, notes and structures.
+
+### If a Bookmark Disappears
+If PINCE can't find the same region anymore, the bookmark is dropped and a warning is written to the logs.
+
+This can happen if:
+- The game was updated
+- The module is no longer loaded
+- The memory region order changed
+- The bookmark pointed somewhere that was never stable enough to relocate
 
 ## Tips and Tricks
 ### Use Comments Effectively
@@ -70,4 +85,4 @@ Bookmarks mark code locations (instructions) while the address table tracks data
 Since bookmarks are part of session files, they persist across PINCE restarts. Save your session after creating important bookmarks so they'll be there when you load the session next time.
 
 ### Relocation Accuracy
-The region-based relocation system is quite accurate. Even if the game is updated or the memory layout changes, bookmarks will find their target as long as the same memory regions are loaded in the same order. However, if a region is no longer present or has a different index, the bookmark will be dropped with a warning in the logs.
+The region-based relocation system works well when the same memory regions are loaded in the same order. If a region is no longer present or has a different index, the bookmark will be dropped with a warning in the logs.
