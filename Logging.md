@@ -1,18 +1,48 @@
-PINCE will use stdout, which by default is the terminal, to write GDB's and its own logging output.
+## What Gets Logged?
+PINCE has a few different logs and they are for different things.
 
-The amount of GDB log output can be adjusted in **`Settings -> General`** where you can tick the following 3 options:
-- **Async**: Controls GDB's thread related output, such as a thread being stopped from a signal.
-    - You will want this setting on if you want to monitor what signal keeps stopping your process so that you can disable it in settings. More info [here](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
-- **Command**: Shows the result of the GDB commands that are being sent by PINCE in the background, like disassembler output.
-    - Please note that disabling this will not break PINCE's disassembler output in any way, it just disables duplicate output on the terminal.
-- **Command info**: Similar to above but it displays what command was sent by PINCE instead of showing the output.
+The terminal output is the noisy one you see when launching PINCE from a terminal. It contains PINCE messages and, depending on your settings, GDB output too.
 
-### GDB File Logging
-You also can enable GDB file logging in **`Settings -> Debug`**. This will create a log file in **`"/tmp/PINCE/$pid/gdb_log.txt"`** or viewed from **`View -> GDB Log File`** in Memory Viewer window.
+PINCE also has two file logs:
+- `/tmp/PINCE/$pid/gdb_log.txt` for GDB output from the attached process
+- `/var/log/pince.log` for PINCE's own Python/internal log
 
-This file will contain the same GDB log output from above but display everything as it's not affected by the log output settings. This is useful for when you're having GDB issues but don't want to bloat your terminal output.
+## Terminal GDB Output
+The amount of GDB output printed to the terminal can be changed from **`Settings -> General`**.
 
-### PINCE File Logging
-PINCE also writes its own log file to **`/var/log/pince.log`**. This log contains PINCE's internal messages, errors and debug information separate from GDB's output.
+There are 3 options:
+- **Async**: GDB messages that happen outside a direct command response. Thread stops, signal stops and similar things show up here. Keep this on if you're trying to figure out which signal keeps stopping the target, then check [Signal Behaviour](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
+- **Command**: The output of GDB commands PINCE runs in the background. This can be a lot because disassembly, register reads, memory queries and similar things go through GDB.
+- **Command info**: The command PINCE sent to GDB, plus some timing info. Useful when you want to know what PINCE asked GDB to do, not just what GDB replied with.
 
-This is useful when reporting bugs or trying to figure out what went wrong with PINCE itself, as it will show you what PINCE was doing internally without needing to capture terminal output.
+Turning these off does not disable PINCE features. It only hides that kind of debug output from the terminal.
+
+## GDB File Logging
+GDB file logging is controlled from **`Settings -> Debug -> GDB Logging`**. It is off by default.
+
+When enabled, GDB writes to:
+```text
+/tmp/PINCE/$pid/gdb_log.txt
+```
+
+You can view it from the Memory Viewer with **`View -> GDB Log File`**.
+
+The in-app viewer refreshes automatically and shows the last `20000` bytes, so it is good for checking what just happened. If you need the full thing, open the file itself.
+
+This log is useful when GDB is acting weird, when a process keeps stopping for a signal or when terminal output would be too much spam.
+
+## PINCE File Logging
+PINCE writes its own log to:
+```text
+/var/log/pince.log
+```
+
+This is not the same as the GDB log. It is for PINCE's internal messages, Python exceptions, failed init files, GUI errors and similar stuff.
+
+Check this when PINCE itself is the thing having problems. For example, if a dialog errors, a Python init file fails or something works in GDB but PINCE does not show it properly.
+
+## Which One Should I Check?
+- Target keeps stopping on a signal: enable **`Async`** output or **`GDB Logging`**
+- GDB command/result looks suspicious: enable **`Command`**, **`Command info`** or **`GDB Logging`**
+- PINCE crashed, printed a traceback or a Python init file failed: check `/var/log/pince.log`
+- You are reporting a bug: include `/var/log/pince.log`, plus the GDB log if the issue involves attaching, breakpoints, signals, disassembly, memory reads or writes
