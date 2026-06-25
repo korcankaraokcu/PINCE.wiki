@@ -1,88 +1,127 @@
-These two features help you find code that interacts with specific memory addresses or matches certain instruction patterns.
+These tools help you find code. Sometimes you start from a value and want to know what code touches it. Sometimes you start from code and want to know what addresses it touches. Sometimes you just want to search the disassembly for an instruction pattern.
+
+## Which Tool Should I Use?
+Use **Search Instructions** when you know what the instruction might look like:
+- Find calls: `call`
+- Find stack accesses: `[rsp]`
+- Find register usage: `rax`
+- Find comparisons: `cmp`
+
+Use **Find out what writes/reads/accesses this address** when you already found a value and want to know what code touches it.
+
+Use **Find out which addresses this instruction accesses** when you found an interesting instruction and want to see which runtime addresses it reads or writes.
+
+Use **Set Watchpoint** from the hex view when you want a normal GDB watchpoint that stops the process every time the memory is touched.
 
 ## Search Instructions
-The Search Instructions feature lets you find assembly instructions that match a pattern across a memory region. This is useful for locating specific types of operations like function calls, memory accesses or comparisons.
+Open it from **Memory Viewer -> Tools -> Search Instructions**.
 
-### Accessing Search Instructions
-Open it from the Memory Viewer menu: **`Tools -> Search Instructions`**
+This searches disassembled instructions in a selected address range. It does not search raw bytes. It searches the instruction text that PINCE gets from disassembly.
 
-### Search Instructions Interface
-The dialog (titled **`Search for Instructions`**) has these fields:
-- **Search:** The pattern to search for. The input field has placeholder text **`Enter a string or a python regex`**
-- **Case sensitive:** Checkbox. When checked, the search distinguishes between uppercase and lowercase letters. When unchecked, case is ignored
-- **Regex:** Checkbox. When checked, treats the search pattern as a regular expression. When unchecked, performs a simple substring search
-- **Start:** The starting address to search from. Defaults to the start of the current memory region
-- **End:** The ending address to search to. Defaults to the end of the current memory region
-- **Search(Enter):** Button that starts the search. You can also press **Enter** to search
-- **Help:** Icon button (no text label) that shows regex examples
+The useful fields are:
+- **Search:** Text or regex to search for
+- **Case sensitive:** Match uppercase/lowercase exactly
+- **Regex:** Treat the search as a Python regex instead of plain text
+- **Start:** First address to search
+- **End:** Last address to search
 
-### Search Patterns
-The Help button shows these regex examples:
-- **call|rax** - search for instructions that contain **`call`** or **`rax`**.
-- **[re]cx** - search for both **`rcx`** and **`ecx`**
-- **\[rsp\]** - search for instructions that contain **`[rsp]`** (use backslash to escape special characters like brackets)
+Press **Search** or hit `Enter` to run it.
 
-If you enter an invalid regex pattern, you'll see **`Invalid Regex`** in an error dialog.
+The help button shows a few regex examples:
+- `call|rax`: find instructions containing `call` or `rax`
+- `[re]cx`: find both `rcx` and `ecx`
+- `\[rsp\]`: find literal `[rsp]`
 
-### Search Results
-Results appear in a table with two columns:
-- **Address:** The memory address where the instruction was found
-- **Instruction:** The assembly instruction text
+If the regex is invalid, PINCE shows:
+```text
+Invalid Regex
+```
 
-**Double-click** any result to jump to that address in the disassembly pane. You can also right click for a context menu:
-- **Copy Address:** Copies the instruction address to clipboard
-- **Copy Instruction:** Copies the instruction text to clipboard
+Search results have an address and instruction text. Double click a result to jump there in the disassembly view. Right click a result if you only want to copy the address or instruction.
 
-## Watchpoints
-Watchpoints let you find which instructions access a specific memory address. This is one of the most powerful techniques for finding game code because instead of searching for a value, you're searching for the code that uses it.
+## Starting From a Value
+This is the common game hacking workflow.
 
-PINCE has two ways to set watchpoints with different behaviors:
+Once you find a value in the address table, right click it and choose one of these:
+- **`Find out what writes to this address`**: code that changes the value
+- **`Find out what reads this address`**: code that reads the value
+- **`Find out what accesses this address`**: both reads and writes
 
-### Track Watchpoints (Address Table)
-Right click an entry in the address table and select one of these:
-- **Find out what writes to this address**
-- **Find out what reads this address**
-- **Find out what accesses this address**
+PINCE opens a tracking window and lets the game continue. Every time the watchpoint hits, PINCE records the instruction and continues again.
 
-This opens a **Track Watchpoint** widget that records every instruction that accesses the address while the game runs. The widget keeps running and collecting data until you stop it.
+The tracking window shows:
+- **Count:** how many times that instruction hit
+- **Address:** instruction address
+- **Register info:** integer and float register values from the hit
+- **Disassembly:** code around the instruction
 
-The Track Watchpoint widget has this layout:
-- **Left pane:** A table with two columns (**Count** and **Address**) showing each unique instruction that triggered the watchpoint and how many times it fired
-- **Right pane:** A text browser showing register values (integer and float) from when that instruction triggered
-- **Bottom pane:** A text browser showing disassembly around the triggering instruction
-- **Buttons:** **Refresh** (updates the display) and **Stop** (stops the watchpoint). After stopping, the Stop button changes to **Close**
+Double click a result to jump to that instruction in Memory Viewer.
 
-**Double-click** any row in the results table to jump to that instruction in the disassembly pane.
+Typical flow:
+1. Find health, ammo or whatever value you care about
+2. Right click it in the address table
+3. Pick **`Find out what writes to this address`**
+4. Do the thing in-game, like take damage or shoot
+5. Look at the instructions that show up
+6. Double click the interesting one
+7. Patch it, NOP it or inspect it further
 
-### Hardware Watchpoints (Hex View)
-Right click in the hex dump pane of the Memory Viewer and select **Set Watchpoint**, then choose:
-- **Write Only**
-- **Read Only**
-- **Both**
+For changing values, start with **writes**. For checks like `if health <= 0`, reads or accesses can be more useful.
 
-These are traditional hardware watchpoints that pause execution when the watched address is accessed. If setting the watchpoint fails, you'll see **`Failed to set watchpoint at address {address}`**.
+## Starting From an Instruction
+Sometimes you already found an instruction and want to know what addresses it touches at runtime.
 
-### Watchpoint Types
-- **Write Only:** Triggers when code writes to the address (modifies the value)
-- **Read Only:** Triggers when code reads from the address
-- **Both:** Triggers when code reads from or writes to the address
+In the disassembly view, right click an instruction and choose:
+```text
+Find out which addresses this instruction accesses
+```
 
-Use **Write Only** to find code that modifies a value (like health decreasing). Use **Read Only** to find code that uses a value (like checking if health is zero). Use **Both** to find all code that interacts with the address.
+PINCE asks for register expressions. These are the address expressions it should collect when the instruction runs. For example, if the instruction is:
+```asm
+mov eax, [rcx+0x14]
+```
 
-### Using Track Watchpoints
-Typical workflow:
-1. Find the address of a value you want to modify (like health)
-2. Right click it in the address table and select **Find out what writes to this address**
-3. Play the game and let the value change (take damage)
-4. The Track Watchpoint widget shows all instructions that wrote to that address
-5. Click each row to see the register values and disassembly
-6. Look for the instruction that decreases health (like **`sub [rax], edx`** or similar)
-7. Double click the row to jump to that instruction in the disassembly pane
-8. Modify that instruction to change the behavior (like replacing it with NOPs)
+you would usually enter:
+```text
+rcx+0x14
+```
 
-### Watchpoint Tips
-- Track watchpoints don't slow down the game as much as hardware watchpoints because they record data and continue execution instead of pausing
-- Hardware watchpoints pause the game on every memory access, which can make the game unplayable. Only use them for short periods
-- If you get too many results, try to be more specific about when the value changes. For example, only trigger the watchpoint when health decreases by a specific amount
-- Use **Read Only** watchpoints to find code that checks a value (like "if health <= 0, game over")
-- Use **Write Only** watchpoints to find code that modifies a value (like "health = health - damage")
+When the instruction hits, PINCE records the addresses produced by that expression. The tracking window can also show the current value at those addresses using the selected value type.
+
+Double click a result to add that runtime address to the address table.
+
+This is useful when one instruction touches many objects and you want to see which addresses it actually uses while the game runs.
+
+## Normal Watchpoints From Hex View
+The hex view has normal watchpoints. Right click a byte or selected range and use **Set Watchpoint**:
+- **Write Only:** GDB `watch`, stops when the memory is written
+- **Read Only:** GDB `rwatch`, stops when the memory is read
+- **Both:** GDB `awatch`, stops on read or write
+
+Unlike tracked watchpoints, these stop the process every time they trigger. This is useful when you want to inspect the exact state at the moment of access, but it can make the game painful to run if the address is hit constantly.
+
+If setting one fails, PINCE shows:
+```text
+Failed to set watchpoint at address {address}
+```
+
+## Limits and Slowdowns
+Watchpoints are limited by CPU debug registers. On x86/x64, you usually only get 4 hardware watchpoint/breakpoint slots.
+
+PINCE also splits larger watched ranges:
+- 64-bit target: chunks up to `8` bytes
+- 32-bit target: chunks up to `4` bytes
+
+So watching a large value or range can consume multiple slots. If all hardware slots are used, setting another watchpoint can fail.
+
+Tracked watchpoints continue automatically, but they are still based on GDB watchpoints. If the watched address is touched thousands of times per second, the game can still slow down badly.
+
+## Tips
+Use the narrowest watch type that answers your question:
+- Use **Write Only** when looking for code that changes a value
+- Use **Read Only** when looking for code that checks or uses a value
+- Use **Both** when you're not sure yet
+
+Try to trigger only the event you care about. If you're looking for health damage code, start the tracker right before taking damage, then stop it after you get a few hits.
+
+If the result list is huge, the watchpoint probably ran during too much unrelated gameplay. Stop it, clear your setup and try again with a smaller action window.
