@@ -1,80 +1,81 @@
 Libpince Engine is PINCE's in-app scripting environment for inspecting and modifying the attached process. Think of it as PINCE's equivalent of CE's scripting in Auto Assembler, except we use Python instead of Lua.
 
-You can use this to create scripts to do more advanced game hacking, such as automating read/writes to addresses, AOB scans, instruction patching or NOPing, code injection and so on.
+You can use it for more advanced stuff like automating reads/writes, AOB scans, instruction patching, NOPing, small code injections and quick helper scripts you do not want to repeat by hand.
 
 ### Why Python instead of Lua?
-PINCE is already written in Python, so using Python makes it simpler for everybody, especially for you as you have access to all of our backend Python functions.
+PINCE is already written in Python, so using Python makes it simpler for everybody. You also get access to the same backend Python functions PINCE itself uses.
 
-Even if we used Lua and then emulated CEs script functions so you can just directly import CE script files, it probably still wouldn't work due to Linux/Windows memory differences, see [the FAQ entry for CE tables](https://github.com/korcankaraokcu/PINCE/wiki/Frequently-Asked-Questions#is-there-a-way-to-convert-ce-tables-to-pince-tables-or-use-them), so there's no reason for the extra work in creating a Lua shim.
+Even if we used Lua and emulated CE's script functions so you could directly import CE script files, it probably still would not work well because Linux and Windows memory tools are different enough. See [the FAQ entry for CE tables](https://github.com/korcankaraokcu/PINCE/wiki/Frequently-Asked-Questions#is-there-a-way-to-convert-ce-tables-to-pince-tables-or-use-them). There is not much point in creating a Lua shim just to hit those problems anyway.
 
 ## How can I access it?
-- You need to be attached to a process first.
-- After that, open **`Memory View`**.
-- Go to **`Tools -> Libpince Engine`**.
+- Attach to a process first
+- Open **`Memory View`**
+- Go to **`Tools -> Libpince Engine`**
 
 ## Editor features
 The script editor has a bunch of conveniences to make life easier:
-- **Multiple tabs**: Click the `+` tab to create a new script. Tabs with unsaved changes show a `*`. Each tab has its own namespace, so variables and functions you define in one script don't bleed into
-  another.
-- **Autocomplete**: Triggers automatically as you type or after a `.`. Press `Ctrl+Space` to force it. Arrow keys to navigate, `Enter` or `Tab` to accept, `Esc` to dismiss.
-- **Tooltip help**: Type `(` after a function name to see its signature and docstring.
-- **Open / Save**: `Ctrl+O` / `Ctrl+S`, or use the `File` menu.
+- **Multiple tabs**: click the `+` tab to create a new script. Tabs with unsaved changes show a `*`. Each tab has its own namespace, so variables and functions you define in one script do not bleed into another.
+- **Autocomplete**: triggers automatically as you type or after a `.`. Press `Ctrl+Space` to force it. Arrow keys navigate, `Enter` or `Tab` accepts, `Esc` dismisses.
+- **Tooltip help**: type `(` after a function name to see its signature and docstring.
+- **Open / Save**: `Ctrl+O` / `Ctrl+S` or use the `File` menu.
 - **Smart indent**: `Tab` and `Shift+Tab` work on multi-line selections.
-- **Syntax highlighting**: Keywords, builtins, namespaces, strings (including f-strings), comments, numbers.
+- **Syntax highlighting**: keywords, builtins, namespaces, strings including f-strings, comments and numbers.
 
 ## What can I do here?
-You can start by clicking on [**`Templates`**](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#templates) and then checking each one out to get a grasp of the basics.
+You can start by clicking on [**`Templates`**](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#templates) and checking each one out to get a grasp of the basics.
 
-Once you have written a script, the quickest way to run it is the hotkey **`Ctrl+R`** (or **`Run -> Run selection`**). With nothing selected this runs the whole script and if you highlight a portion first it runs just that part instead.
+Once you have written a script, the quickest way to run it is `Ctrl+R`, which is **`Run -> Run selection`**. With nothing selected this runs the whole script. If you highlight a part first, it only runs that part.
 
 ### Enable and disable sections
 A script can be split into two halves with `[ENABLE]` and `[DISABLE]` tags, the same way CE's Auto Assembler scripts are.
 
 Anything written before the first tag is a prelude that runs before both halves.
 
-- **`Run -> Run [ENABLE]`** or the hotkey **`Ctrl+Shift+E`** runs the prelude plus the `[ENABLE]` half.
-- **`Run -> Run [DISABLE]`** or the hotkey **`Ctrl+Shift+D`** runs the prelude plus the `[DISABLE]` half.
-- A script with no tags is treated as one big enable, so the whole thing just runs and there's nothing to disable.
+- **`Run -> Run [ENABLE]`** or `Ctrl+Shift+E` runs the prelude plus the `[ENABLE]` half.
+- **`Run -> Run [DISABLE]`** or `Ctrl+Shift+D` runs the prelude plus the `[DISABLE]` half.
+- A script with no tags is treated as one big enable, so the whole thing just runs and there is nothing to disable.
 
-The tags are case-insensitive and any whitespace around them is ignored, so `[enable]` is just as fine as `[ENABLE]`. Splitting a script like this is what lets you toggle it on and off from the cheat table, see [Sending scripts to the cheat table](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#sending-scripts-to-the-cheat-table) below.
+The tags are case-insensitive and whitespace around them is ignored, so `[enable]` is fine too. Splitting a script like this is what lets you toggle it on/off from the cheat table. See [Sending scripts to the cheat table](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#sending-scripts-to-the-cheat-table) below.
 
 ### How scripts run
 - Each editor tab has its own persistent namespace. Variables and functions you define in one run are still available the next time you run something.
-  - This is great for iterating so you can prepare some state in one run, then quickly fiddle with it via `Ctrl+R` on a selection. It also means something you grabbed in `[ENABLE]`, like an AOB scan result, is still around when you later run `[DISABLE]`, which is how the templates undo what they did.
-- Stdout, stderr, and Python tracebacks are captured and shown in the output pane. `print()` goes there, not to your terminal.
+  - This is useful while iterating. You can prepare some state in one run, then fiddle with it via `Ctrl+R` on a selection. It also means something you grabbed in `[ENABLE]`, like an AOB scan result, is still around when you later run `[DISABLE]`, which is how the templates undo what they did.
+- Stdout, stderr and Python tracebacks are captured and shown in the output pane. `print()` goes there, not to your terminal.
 - Closing a tab discards its namespace.
 
 ## Sending scripts to the cheat table
-Once a script does what you want, you can push it into PINCE's address table as a toggleable entry, just like flipping a cheat on and off in CE.
+Once a script does what you want, you can push it into PINCE's address table as a toggleable entry, just like flipping a cheat on/off in CE.
 
-Press on **`Run -> Send to cheat table`** or use the hotkey **`Ctrl+Shift+T`**. You'll get asked for a name which becomes the entry's description and a new row shows up in the address table with `Script` as its type.
+Press **`Run -> Send to cheat table`** or use `Ctrl+Shift+T`. You will get asked for a name which becomes the entry's description, then a new row shows up in the address table with `Script` as its type.
 
-- Ticking the row's checkbox runs the `[ENABLE]` half, unticking it runs the `[DISABLE]` half. A tagless script just runs whole when ticked and does nothing when unticked.
-- If the `[ENABLE]` run errors out, the checkbox unticks itself and shows you the error so a broken script won't sit there pretending to be active.
-- The namespace is kept between ticking on and off, so an `addr` or `cave` you set up in `[ENABLE]` is still there for `[DISABLE]` to clean up.
+- Ticking the row's checkbox runs the `[ENABLE]` half. Unticking it runs the `[DISABLE]` half. A tagless script just runs whole when ticked and does nothing when unticked.
+- If the `[ENABLE]` run errors out, the checkbox unticks itself and shows you the error so a broken script does not sit there pretending to be active.
+- The namespace is kept between ticking on/off, so an `addr` or `cave` you set up in `[ENABLE]` is still there for `[DISABLE]` to clean up.
 
-To change an entry later, double click it or right click it and pick **`Edit script`** and it opens back up in the Libpince Engine. Your edits flow straight back into the saved script and renaming the row's description renames the tab too.
+To change an entry later, double click it or right click it and pick **`Edit script`**. It opens back up in the Libpince Engine. Your edits flow straight back into the saved script and renaming the row's description renames the tab too.
 
 Script entries get saved and loaded alongside the rest of your cheat table in `.pct` files.
 
 ## What functions do we have available?
-You have the entirety of `typedefs`, `utils` and `debugcore` namespaces included in the script editor. You can access the variables or functions from the namespaces by doing `debugcore.nop_instruction(addr, len)` as an example.
+You have the `typedefs`, `utils` and `debugcore` namespaces included in the script editor. You can access their variables/functions directly, for example `debugcore.nop_instruction(addr, len)`.
 
-Below you can also find aliases for the most common and important functions you might need.
+Below you can also find aliases for the common functions you will probably want first.
 ### Reading and writing values
 - **`read_int(address, size=4, signed=False)`**
-  - Use this to read an integer at specified address. Size 1 for int8, 2 for int16, 4 for int32, 8 for int64.
+  - Read an integer at an address. Size `1` is int8, `2` is int16, `4` is int32, `8` is int64.
 - **`write_int(value, address, size=4)`**
-  - Use this to write an integer at specified address. Same size values as above.
+  - Write an integer at an address. Same sizes as above.
 - **`read_float(address, double=False)`** and **`write_float(value, address, double=False)`**
-  - Same as the int functions above. Set `double` to `True` for Float64, otherwise we'll assume Float32.
+  - Same idea as the int functions. Set `double=True` for Float64. Otherwise Float32 is used.
 - **`read_string(address, length=128, encoding="utf8", zero_terminate=True)`**
-  - Use it to read a string with a specified length and encoding at target address. `zero_terminate=True` will append a null termination character at the end of returned bytes.
-  - Additional encoding values: `ascii`, `utf16`, `utf32`.
+  - Read a string with the given max length and encoding.
+  - `zero_terminate=True` means stop at the first null character if one is found. It does not add a null character to the returned string.
+  - Other encoding values are `ascii`, `utf16` and `utf32`.
 - **`write_string(value, address, encoding="utf8", zero_terminate=True)`**
-  - Write the string to the specified address. Same options explanation as above.
+  - Write a string to an address.
+  - `zero_terminate=True` appends the null terminator while writing. Turn it off if the target buffer is not meant to be null terminated.
 - **`read_bytes(address, length)`** and **`write_bytes(data, address)`**
-  - Use these to read or write bytes (AOB/Array of Bytes).
+  - Read/write raw bytes, also called AOB/Array of Bytes.
 
 ### Address helper
 - **`address(expression)`**
@@ -84,61 +85,63 @@ Below you can also find aliases for the most common and important functions you 
     - A symbol name: `address("main")`
     - A register: `address("$rax")`
     - A GDB expression: `address("main+0x42")` or `address("&player1")`
-  - Every read/write function above runs its `address` parameter through this internally, so you can pass any of these forms directly to `read_int`, `write_bytes`, `patch`, etc... You only need to call `address()` yourself when you want the resolved integer to use in arithmetic.
+  - Every read/write function above runs its `address` parameter through this internally, so you can pass any of these forms directly to `read_int`, `write_bytes`, `patch` and similar helpers. You only need to call `address()` yourself when you want the resolved integer for arithmetic.
 
 ### Patching code
 - **`patch(data, address, expected=None)`**
-  - Use this to patch instruction bytes at the target address. `data` can be `bytes`, `bytearray`, `list[int]`, or a hex string like `"90 90 90"`.
-  - If `expected` is provided, the original bytes at `address` are read first and compared against it. If they don't match, the patch raises and nothing is written. Treat this as your guardrail when patching AOB-scanned addresses so a wrong match can't silently corrupt code.
+  - Patch instruction bytes at the target address. `data` can be `bytes`, `bytearray`, `list[int]` or a hex string like `"90 90 90"`.
+  - If `expected` is provided, the original bytes at `address` are read first and compared against it. If they do not match, the patch raises and nothing is written. Treat this as your guardrail when patching AOB-scanned addresses so a wrong match cannot silently corrupt code.
+  - `expected` should describe the same number of bytes you are replacing.
   - Can be undone with `restore(address)`.
 - **`nop(address, length)`**
-  - Replace `length` bytes starting at `address` with NOP instructions.
+  - Replace `length` bytes starting at `address` with `NOP` instructions.
   - Can be undone with `restore(address)`.
 - **`restore(address)`**
-  - Reverts a previous `patch()` or `nop()` at the given address.
+  - Reverts a previous `patch()` or `nop()` at the given address. It restores the bytes PINCE saved the first time that address was patched.
 
 ### AOB scanning
 - **`aobscan(pattern, writable=None, executable=None, limit=1000)`**
-  - Scans the attached process's readable memory regions for an array-of-bytes pattern and returns a list of matching addresses, in ascending order.
+  - Scans the attached process's readable memory regions for an array-of-bytes pattern and returns matching addresses in ascending order.
   - `pattern` is whitespace-separated hex tokens. Use `?` or `??` for wildcard bytes: `"48 8b 05 ?? ?? ?? ??"`.
-  - `writable=True` restricts the scan to writable regions, `writable=False` excludes them, `None` includes both. Same for `executable`. Useful for "only scan code" (`executable=True, writable=False`) or
-  "only scan data" (`executable=False`).
+  - `writable=True` restricts the scan to writable regions, `writable=False` excludes them, `None` includes both. Same for `executable`.
+  - Useful filters are `executable=True, writable=False` for code and `executable=False` for data.
   - `limit` caps the number of results. Pass `None` for unlimited.
 - **`aobscan_first(pattern, writable=None, executable=None)`**
-  - Same as `aobscan()` but returns just the first matching address, or `None` if nothing matched. Use this when you only want one hit and don't want to deal with list indexing.
+  - Same as `aobscan()` but returns just the first matching address or `None` if nothing matched. Use this when you only want one hit and do not want list indexing.
 
 ### Memory allocation
 - **`alloc(size, name=None)`**
-  - Allocates `size` bytes of executable memory in the attached process and returns its address. The memory is RWX, so it's directly usable as a code cave.
-  - If you don't pass a `name`, an automatic one is generated. Provide one if you'd like to free it later by name.
+  - Allocates `size` bytes of executable memory in the attached process and returns its address. The memory is `RWX`, so it is directly usable as a code cave.
+  - If you do not pass a `name`, an automatic one is generated. Provide one if you want to free it later by name.
 - **`dealloc(name)`**
-  - Free memory previously allocated with `alloc(size, name)`.
+  - Frees memory previously allocated with `alloc(size, name)`.
+  - Only call this for allocations made by `alloc()`. Freeing the wrong thing can crash the process.
 
 ### Assembling and disassembling
 - **`assemble(instructions, address=0)`**
-  - Assemble x86 instructions and return the resulting bytes. Multiple instructions can be separated by `;` or newlines. Multi-line strings work great here:
+  - Assemble x86 instructions and return the resulting bytes. Multiple instructions can be separated by `;` or newlines. Multi-line strings work well here:
       ```python
       code = assemble("""
       mov rax, 1
       add rax, 2
       """, cave)
       ```
-  - `address` matters for position-dependent instructions like `jmp rel32` or `call rel32` since their
-   encoded offset is computed from the base address. Architecture (32- vs 64-bit) is picked
-  automatically based on the attached process.
+  - `address` matters for position-dependent instructions like `jmp rel32` or `call rel32`, because their encoded offset is computed from that base address.
+  - Architecture, 32-bit or 64-bit, is picked automatically based on the attached process.
 - **`disassemble_bytes(data, address=0)`**
-  - The inverse: take raw bytes and return a string of instructions separated by `;`.
-  - Same `address` rules as `assemble()` apply (it affects how relative branches and RIP-relative operands are printed).
+  - The inverse: take raw bytes and return instructions separated by `;`.
+  - Same `address` rules as `assemble()` apply. It affects how relative branches and RIP-relative operands are printed.
 
 ### Modules
 - **`module_base(name)`**
-  - Returns the first mapped base address for the given module, matched by basename like
-  `"libc.so.6"`. Matching is case-insensitive. Returns `None` if the module isn't loaded.
+  - Returns the first mapped base address for the given module, matched by basename like `"libc.so.6"`.
+  - Matching is case-insensitive. Returns `None` if the module is not loaded.
   - Raises if no process is attached.
 
 ### Registers
 - **`regs()`**
-  - Returns a dict of all general-purpose registers and their current values, e.g. `{"rax": ..., "rbx": ..., ...}`.
+  - Returns a dict of registers and their current values, for example `{"rax": ..., "rbx": ...}`.
+  - Values are returned as strings because they come from GDB/PINCE register output. If you need an integer address for math, `address("$rax")` is usually easier.
 - **`reg(name)`**
   - Returns the value of a single register. The leading `$` is optional, so both `reg("rax")` and `reg("$rax")` work.
 - **`set_reg(name, value)`**
@@ -146,10 +149,20 @@ Below you can also find aliases for the most common and important functions you 
 
 ### Raw GDB access
 - **`gdb(command, cli_output=True)`**
-  - Run an arbitrary GDB command and return its output as a string. Use this for anything the alias layer doesn't cover, e.g. `gdb("info proc mappings")` or `gdb("bt full")`.
+  - Run an arbitrary GDB command and return its output as a string. Use this for anything the alias layer does not cover, for example `gdb("info proc mappings")` or `gdb("bt full")`.
+
+## Things to be careful with
+Libpince Engine scripts are Python code running inside PINCE, not inside the game. The helpers then talk to the attached process through PINCE/GDB.
+
+That distinction matters:
+- `print()` prints to the Libpince Engine output pane, not the game.
+- A normal Python variable lives in PINCE. It is not a variable in the target process.
+- `read_*`, `write_*`, `patch()` and `nop()` touch the target process memory.
+- `gdb("call ...")`, `alloc()` and `dealloc()` can make the target execute code. If the call blocks, crashes or hits a bad state, the game can hang/crash too.
+- If the process is running while a helper needs GDB, PINCE may briefly interrupt it and continue it afterwards.
 
 ## Examples
-Bump a value by 100:
+Bump a value by `100`:
 ```python
 health = address("0x7ffd1234abcd")
 write_int(read_int(health) + 100, health)
@@ -190,14 +203,14 @@ Most of them come as `[ENABLE]`/`[DISABLE]` pairs that are ready to be sent to t
 
 | Template | What it does |
 |---|---|
-| **Read/write address** | The simplest: resolve an address, read an int, write it back changed. |
+| **Read/write address** | The simplest one: resolve an address, read an int, write it back changed. |
 | **AOB scan + NOP** | Scan for a pattern and NOP out the matched bytes, then restore them on disable. |
-| **AOB scan + patch** | Scan for a pattern and patch an instruction on enable, restore it on disable (the example turns a `-1` decrement into a `+2` so a value climbs instead of dropping). |
+| **AOB scan + patch** | Scan for a pattern and patch an instruction on enable, restore it on disable. The example turns a `-1` decrement into a `+2` so a value climbs instead of dropping. |
 | **Code injection** | The full detour: read the target instruction, allocate a code cave, jump there, run your code, optionally re-run the original, jump back. The disable half restores the original bytes and frees the cave. |
 
 ### A word on code injection safety
-The `Code injection` template handles the boring math (instruction-boundary alignment, cave layout, return-jump construction) but two things can still bite you when more than your target instruction gets pulled into the stolen window:
+The `Code injection` template handles the boring math like instruction-boundary alignment, cave layout and return-jump construction, but two things can still bite you when more than your target instruction gets pulled into the stolen window:
 - **RIP-relative loads in stolen bytes.** When stolen instructions like `mov rax, [rip+0x1234]` get relocated into the cave, the `[rip+...]` displacement now points to garbage. Same for `lea rax, [rip+...]` and friends. These will silently load wrong data or segfault when the cave runs.
-- **Relative branches in stolen bytes.** `jmp rel32`, `jcc rel32`, `call rel32` all encode their offset relative to the original PC, so they jump to the wrong place after relocation.
+- **Relative branches in stolen bytes.** `jmp rel32`, `jcc rel32` and `call rel32` all encode their offset relative to the original PC, so they jump to the wrong place after relocation.
 
-Add `print(disassemble_bytes(original, target))` before the `patch()` call to see what's being stolen. If the disassembly contains any `[rip+...]`, `jmp`, `call`, or `jcc`, pick a different target where the surrounding instructions are plain ALU/load/store ops.
+Add `print(disassemble_bytes(original, target))` before the `patch()` call to see what is being stolen. If the disassembly contains any `[rip+...]`, `jmp`, `call` or `jcc`, pick a different target where the surrounding instructions are plain ALU/load/store ops.
