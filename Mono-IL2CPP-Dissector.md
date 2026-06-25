@@ -1,251 +1,348 @@
-The Mono/IL2CPP Dissector is PINCE's built-in tool for inspecting and interacting with games built using the Mono or IL2CPP runtimes. Use it to inspect the managed code layer of Unity games and other .NET/Mono applications running on Linux (native or via WINE/Proton).
+The Mono/IL2CPP Dissector is for games that have a managed .NET-style layer, most commonly Unity games.
 
-Unlike native code where you're working with raw memory and assembly, managed runtimes maintain rich metadata about every class, field and method in the program. The Dissector taps into this metadata to browse the game's type hierarchy, inspect live object instances, call managed methods directly and export class layouts as structures, all without needing to reverse engineer the IL2CPP binary or Mono AOT output yourself.
+Normal scans and assembly work still matter, but managed games also carry type metadata. That means the game often knows about things like `Player`, `Inventory`, `health`, `TakeDamage()` and `GameManager.Instance`. The Dissector lets you browse that layer instead of starting from raw addresses only.
 
-***Please note that this feature currently supports native Linux Mono and IL2CPP games, as well as WINE/Proton targets, both x64 and x86. If no managed runtime is detected in the attached process, you'll see the error "No supported managed runtime found in this process".***
+Use it when:
+- The game is Unity, Mono, IL2CPP or another supported Mono/.NET target
+- You want to find class fields instead of guessing every value by scanning
+- You want live object instances, not just one random address from a scan
+- You want to turn a managed class into a [PINCE structure](https://github.com/korcankaraokcu/PINCE/wiki/Structures)
+- You want to jump from a managed method back into native disassembly
+- You want to call a managed method and see what happens
+
+Supported targets are native Linux Mono/IL2CPP and WINE/Proton Mono/IL2CPP, both x86 and x64.
+
+Behind the scenes PINCE injects a small collector into the target process and talks to it over a local socket. If injection fails, the runtime is not loaded yet, the game uses something unsupported or some sandbox/anti-cheat blocks injection, the tool will not open properly. The usual error is `No supported managed runtime found in this process`.
 
 ## How can I access it?
-- You need to be attached to a process first.
-- After that, open **`Memory View`**.
-- Go to **`Tools -> Dissect Mono/IL2CPP`**.
+- Attach to the process first
+- Open **`Memory View`**
+- Go to **`Tools -> Dissect Mono/IL2CPP`**
 
-If the target process doesn't have a supported managed runtime loaded, you'll see the error message mentioned above. There's no keyboard shortcut for this menu item.
+There is no keyboard shortcut for this menu item.
 
-## Understanding the Tree View
-The Dissector presents the game's managed types in a hierarchical tree with two columns: **Name** and **Value**. The Name column shows the hierarchy (assemblies, classes, fields, methods) and the Value column shows type and offset information for fields.
+If the target has no supported managed runtime loaded, PINCE shows `No supported managed runtime found in this process`. If the runtime was detected but the collector connection fails later, you may see `Mono collector is not connected`.
 
-The tree uses lazy loading, meaning children are fetched from the collector only when you expand a node. This keeps the UI responsive even with games that have thousands of classes.
-```
+## The normal workflow
+A typical use looks like this:
+1. Open the Dissector
+2. Search for a class name like `Player`, `Character`, `Inventory` or `GameManager`
+3. Expand the class and look at `Fields`
+4. If the class has a singleton/static instance, add fields straight to the address table
+5. If it does not, use `Find Instances`, pick a live object, then add fields from that object
+6. If the class is interesting, export it as a [structure](https://github.com/korcankaraokcu/PINCE/wiki/Structures) or dissect a live instance as a structure
+7. If a method is interesting, disassemble it, set a breakpoint on it or invoke it
+
+That is the main idea. The rest of this page explains what each step actually does.
+
+## The tree
+The Dissector shows a tree with two columns: `Name` and `Value`.
+
+The `Name` column is the hierarchy. The `Value` column is mostly for field type and offset information.
+```text
 Assembly-CSharp.dll
-└── Game.Player
-    ├── Fields
-    │   ├── health                 Int32 @ 0x18
-    │   ├── position               Vector3 @ 0x20
-    │   └── inventory              Inventory @ 0x30
-    └── Methods
-        ├── TakeDamage(System.Int32)
-        └── GetHealth() : System.Int32
+  Game.Player
+    Fields
+      health       Int32 @ 0x18
+      position     Vector3 @ 0x20
+      inventory    Inventory @ 0x30
+    Methods
+      TakeDamage(System.Int32)
+      GetHealth() : System.Int32
 ```
 
-The text after each field name (like **`Int32 @ 0x18`**) is the Value column content. The Value column is empty for assemblies, classes and methods.
+The tree is loaded lazily. PINCE does not fetch every class, field and method at once. It fetches children when you expand nodes, which keeps huge Unity games usable.
 
 ### Assemblies
-The top level shows all loaded assemblies (DLLs). **`Assembly-CSharp.dll`** is typically where Unity game code lives, while other assemblies might contain engine code or third-party libraries.
+The top level is loaded assemblies.
+
+For Unity games, `Assembly-CSharp.dll` is usually the first place to look because game scripts often live there. Engine code and third-party libraries usually show up in other assemblies.
 
 ### Classes
-Expanding an assembly reveals all classes defined within it. Classes are shown with their full namespace (e.g., **`Game.Player`**), so it's easy to find what you're looking for using the search box at the top.
+Expanding an assembly shows classes. Classes are shown with their namespace when one exists, for example `Game.Player`.
 
-### Fields and Methods
-Each class has two children: **Fields** and **Methods**. Expanding them loads the field or method list from the collector.
-
-**Fields** show their type and offset in the Value column:
-- **Instance fields:** **`{type} @ {offset}`** (e.g., **`Int32 @ 0x18`**)
-- **Static fields:** **`static {type} @ {offset}`** (e.g., **`static String @ 0x18`**). The offset here is within the static field data area, not a runtime address. The actual runtime address is only resolved on demand when you use the context menu.
-- **Const fields** (compile-time constants): **`const {type}`** (e.g., **`const Int32`**). These have no runtime address at all.
-
-**Methods** show their full signature in the Name column, including parameter types and return types (e.g., **`TakeDamage(System.Int32)`** or **`GetHealth() : System.Int32`**). The Value column is empty for methods.
-
-## Searching and Filtering
-The search box at the top filters the tree as you type. It matches against the Name column only, so it will find assembly names, class names, field names and method names but not types or offsets in the Value column. Parent nodes of matching items stay visible so you can see the full path.
-
-The **`Show inherited members`** checkbox controls whether fields and methods from parent classes are displayed. When enabled, inherited members appear greyed out with their declaring class name in parentheses in the Value column, like **`Int32 @ 0x18 (PlayerBase)`**. Toggling this checkbox rebuilds the whole tree and collapses everything, so you'll need to re-expand any nodes you were looking at.
-
-Inherited members are walked up to 32 levels deep in the parent chain.
-
-## Context Menus
-Right-clicking on different items in the tree reveals context-specific actions:
-
-### Methods
-- **`Disassemble`**: Opens the method's compiled native code in the disassembly view. Useful for understanding what a method actually does at the CPU level.
-- **`Set Breakpoint`**: Sets a breakpoint at the method's entry point. The debugger will pause execution when the method is called.
-- **`Copy Address`**: Copies the method's native address to the clipboard.
-- **`Invoke...`**: Opens the method invocation dialog (see [Invoking Methods](#invoking-methods) below).
+Use the search box when the list is too big. It matches the `Name` column only, so it finds assembly names, class names, field names and method names. It does not search field types or offsets in the `Value` column.
 
 ### Fields
-Field context menus vary depending on the field type:
+Each class has a `Fields` node.
 
-**Static fields** (non-const):
-- **`Add this address to address list`**: Adds the field to the address table with its resolved runtime address. Note that only the field name and address are passed, the value type defaults to empty so you'll need to set it manually after adding.
-- **`Copy Address`**: Copies the field's runtime address to the clipboard.
+Fields show their type and offset in the `Value` column:
+- Instance fields look like `{type} @ {offset}`, for example `Int32 @ 0x18`
+- Static fields look like `static {type} @ {offset}`, for example `static String @ 0x18`
+- Const fields look like `const {type}`, for example `const Int32`
 
-**Instance fields** (in the main tree):
-- **`Add this address to address list`**: Only appears if a singleton root is found for the class (see [Instance Fields via Singleton](#instance-fields-via-singleton) below). Creates a pointer chain rooted at the singleton.
-- **`Copy Offset`**: Copies the field's offset to the clipboard.
+Instance field offsets are offsets from the object base. If a live `Player` object is at `0x7f00100000` and `health` is at `0x18`, then that field is at `0x7f00100018` for that object.
 
-**Instance fields** (in the Find Instances tree):
-- **`Add this address to address list`**: Always available (no singleton needed). Adds the field with its absolute address or pointer chain from the concrete instance.
-- **`Copy Offset`**: Copies the field's offset to the clipboard.
+Static field offsets are not absolute runtime addresses. They are offsets inside the runtime's static field storage. PINCE resolves the real address only when you use a context menu action like `Copy Address` or `Add this address to address list`.
 
-**Const static fields** have no context menu at all.
+Const fields are compile-time constants. They have no runtime address, so they do not get the normal field context menu.
 
-### Classes
-- **`Find Instances`**: Scans memory for all live instances of this class (see [Finding Instances](#finding-instances) below).
-- **`Export as structure`**: Creates a PINCE structure definition from the class layout (see [Exporting as Structure](#exporting-as-structure) below). Opens the Structure Editor for confirmation, if you cancel it deletes the structure.
-- **`Dissect as structure`**: Only appears when the class has a singleton pattern (a static field of its own type, like **`Player.Instance`**). Opens the Structure View directly on the live singleton object. If a structure with the same name already exists, it reuses it instead of creating a duplicate.
+### Methods
+Each class also has a `Methods` node.
 
-## Reference Field Drilling
-When a field's type is another managed class (like **`inventory`** of type **`Inventory`**) and the field is non-static, you can expand it to see the referenced object's fields. Static object-typed fields cannot be drilled into.
+Methods show their signature in the `Name` column, for example `TakeDamage(System.Int32)` or `GetHealth() : System.Int32`. The `Value` column is empty for methods.
 
-You can drill down through object hierarchies this way:
-```
-inventory              Inventory @ 0x30
-    ├── items          Item[] @ 0x10  [Inventory]
-    └── gold           Int32 @ 0x18  [Inventory]
-```
+On Mono, methods may be JIT compiled. On IL2CPP, methods are already native code. Either way, the Dissector can ask the runtime for the native address and send you to the normal disassembly view.
 
-The class name in brackets shows the referenced class that the drilled fields belong to. Each level accumulates the offset path, so when you add a deeply nested field to the address table, PINCE creates the correct pointer chain automatically.
+## Showing inherited members
+The `Show inherited members` checkbox includes fields and methods from parent classes.
 
-Drilling is limited to 16 levels deep to prevent infinite loops in circular references. When you hit the limit, you'll see **`(maximum drill depth reached)`** instead of further fields.
+Inherited members appear greyed out. Fields also show the declaring class in the `Value` column, for example `Int32 @ 0x18 (PlayerBase)`.
 
-If a reference field's type cannot be resolved (for example, if it's a generic type parameter or an interface), you'll see **`(type could not be resolved)`** instead of the nested fields.
+A few details:
+- PINCE walks up to 32 parent classes
+- Toggling the checkbox rebuilds the tree
+- Rebuilding the tree collapses nodes you had expanded
 
-## Finding Instances
-The **`Find Instances`** feature scans the game's memory to locate all live objects of a particular class. This is very useful when you need to find "which of these 500 enemies is the one I'm looking at" or "where are all the Player objects in memory".
+## Adding fields to the address table
+This is probably the most useful part of the Dissector: turning a field into an address table entry.
 
-### How it works
-Every managed object starts with a header word that identifies its type (the vtable pointer in Mono or the class pointer in IL2CPP). The Dissector uses this marker to scan memory and find all objects of a given class.
+The right way depends on what kind of field you are dealing with.
 
-The scan uses a private scanner that doesn't interfere with your main scan tab. It searches all readable and writable memory regions with alignment matching the pointer size (4 bytes on x86, 8 bytes on x64).
+### Static fields
+Static fields have one runtime storage location per class/runtime context.
 
-### Using Find Instances
-1. Right-click on a class in the tree and select **`Find Instances`**.
-2. The scanner runs and opens a new window showing all found instances.
-3. The window title shows the class name (e.g., **`Find Instances - Game.Player`**).
-4. The header shows how many instances were found, like **`5 instance(s) found`**. If there are more than 2000, it shows **`5 instance(s) found (showing first 2000)`**.
-5. Each instance is labeled **`#0`**, **`#1`**, etc. with its hex address in the Value column.
-6. Each instance can be expanded to show its fields at their actual memory addresses.
-7. You can right-click on any field to add it to the address table or drill into nested objects.
+Right click a static field and use `Add this address to address list`. PINCE resolves the runtime address and adds it to the address table.
 
-If no instances are found, you'll get a message saying **`No live instances found`**.
+Important caveat: only the field name and address are passed to the table. The value type is not always set for you, so check the row type afterwards. If the field says `Int32`, set the address table row to `Int32`. If it says `Single`, that usually means Float32.
 
-If the runtime doesn't expose the type information needed to identify instances, you'll see **`Could not resolve an instance marker for this class`**. This can happen with certain IL2CPP builds or stripped assemblies.
+You can also use `Copy Address` to copy the resolved runtime address.
 
-### Instance Context Menu
-Right-clicking on an instance in the Find Instances window gives you these options:
-- **`Add this address to address list`**: Adds the object's base address to the address table.
-- **`Dissect as structure`**: Opens the Structure view on this specific instance. Reuses an existing structure if one with the same name exists.
-- **`Copy Address`**: Copies the object's address to the clipboard.
-- **`Invoke...`**: A submenu listing all the class's methods. Selecting one opens the Invoke dialog with the instance pointer already filled in, so you can call methods directly on that specific object. The submenu is disabled if the class has no methods.
+If the runtime cannot resolve the static field address, PINCE shows `Static field address is unavailable for this runtime`. This is more common with some IL2CPP games because static field storage can be harder to calibrate.
 
-The instance scan is capped at 2000 results to keep the UI responsive. If you have more objects, consider narrowing your search or using other filtering techniques.
+### Instance fields with a singleton
+Instance fields need an object first. `health @ 0x18` is not enough by itself because every `Player` object has its own `health`.
 
-## Invoking Methods
-The Dissector can call managed methods directly, which means you can trigger game logic, read computed values or test your understanding of how the code works.
-
-### Opening the Invoke Dialog
-Right-click on a method and select **`Invoke...`**. The dialog (titled **`Invoke`**) shows:
-- The method's full signature at the top
-- An **`Instance (this)`** field for instance methods: you can type an address or click **`Find instance...`** to pick from live objects. For static methods, this field is disabled and set to **`0`**.
-- Input fields for each parameter, with appropriate editors based on the parameter type
-- A **`Call`** button at the bottom to execute the method
-
-### Parameter Types
-The invoke dialog handles different parameter types:
-- **Primitives** (int, float, bool, etc.): Simple text input with appropriate parsing.
-- **Strings**: Text input for managed string arguments.
-- **Objects**: Hex address input for object references.
-- **Structs (value types):** If the struct contains only primitive fields, you get individual inputs for each field. Otherwise, you enter the raw bytes in hex, with a hint showing the expected byte count (like **`24 raw bytes (hex)`**).
-
-If a parameter type can't be marshalled at all, the input field is disabled and the Call button will show **`This method has a parameter type that can't be marshalled yet`** when you try to call the method.
-
-When parameter names aren't exposed by the runtime, the collector synthesizes names like **`arg0`**, **`arg1`**, etc.
-
-### Return Values
-After calling a method, the result is displayed at the bottom of the dialog:
-- Primitive return values are shown directly as **`Result: {value}`**.
-- Struct returns are displayed as **`Result: field=value, field=value, ...`** if all fields are primitive, or as hex bytes otherwise.
-- String returns show the managed string content.
-- Void returns show **`Returned (void)`**.
-- If the method throws an exception, you'll see **`Exception thrown (object @ {hex})`** showing the exception object's address.
-
-If the instance pointer is invalid, you'll get **`Invalid instance pointer`**. If the argument values can't be parsed, you'll get **`Could not parse the argument values`**.
-
-### Instance Methods
-For instance methods, you need to provide a valid object pointer. The **`Find instance...`** button scans for live objects of the class so you can pick one. The picker shows a dropdown with up to 2000 live instance addresses, labeled **`Select a live instance:`** (or **`Select a live instance: (showing first 2000)`** if truncated). The button is disabled when the declaring class can't be resolved.
-
-If the class has a singleton pattern (like **`Player.Instance`**), the dialog tries to use that automatically when you open it from the main tree.
-
-## Exporting as Structure
-Once you understand a class's layout, you can export it as a PINCE structure definition. This integrates with PINCE's [Structure system](https://github.com/korcankaraokcu/PINCE/wiki/Structures) so you can view and edit object fields with proper type information.
-
-### How to Export
-1. Right-click on a class and select **`Export as structure`**.
-2. PINCE creates a structure with all instance fields, including inherited ones (walked up to 32 levels in the parent chain).
-3. Reference type fields become pointers to nested structures.
-4. Value type fields (structs like Vector3) are inlined if their fields are all primitives, otherwise they become byte arrays.
-5. The Structure Editor opens for you to review and confirm the definition. If you cancel, the structure is deleted.
-6. The structure appears in your Structure list and can be applied to any address.
-
-If a structure with the same name already exists, PINCE appends a counter (like **`Player_1`**, **`Player_2`**) to avoid conflicts. Self-referential types are handled with cycle detection so they don't create infinite nested structures.
-
-### Managed Strings
-When a class has **`System.String`** fields, PINCE automatically creates a **`System.String`** structure that handles the managed string layout. The offsets differ between 32-bit and 64-bit:
-
-**64-bit:**
-- **vtable_ptr** (0x00): The object's type identifier
-- **sync** (0x08): Synchronization block
-- **length** (0x10): The string's character count
-- **chars** (0x14): The UTF-16 character data
-
-**32-bit:**
-- **vtable_ptr** (0x00): The object's type identifier
-- **sync** (0x04): Synchronization block
-- **length** (0x08): The string's character count
-- **chars** (0x0C): The UTF-16 character data
-
-When you add a **`System.String`** structure to the address table, PINCE dynamically reads the **`length`** field at runtime and adjusts the **`chars`** member's length accordingly (capped at 4096 characters). The default preview length is 32 bytes before this dynamic adjustment kicks in.
-
-## Adding Fields to the Address Table
-The quickest way to monitor or modify a managed field is to add it directly to the address table:
-
-### Static Fields
-Static fields have a fixed runtime address. Right-click and select **`Add this address to address list`** and the field appears in the address table with its absolute address. Note that the value type isn't automatically set, so you'll need to pick the right type manually after adding it.
-
-If the runtime can't resolve the static field's address (more common with IL2CPP where static field offsets may not be calibrated), you'll see **`Static field address is unavailable for this runtime`**.
-
-### Instance Fields via Singleton
-Many game classes follow the singleton pattern with a static field like **`Player.Instance`** or **`GameManager.Current`**. When you add an instance field from such a class, PINCE automatically creates a pointer chain:
-```
-Player.Instance -> +0x18 (health)
+Some classes solve this nicely with a singleton pattern:
+```text
+Player.Instance -> Player object
+Player.health   -> +0x18 from that object
 ```
 
-This pointer chain resolves correctly every time you restart the game, as long as the singleton pattern holds. The singleton detection looks for a static field whose type matches the class itself.
+PINCE detects a simple singleton when a class has a static field whose type is the same class. Examples are `Player.Instance`, `GameManager.Current` or similar patterns.
 
-### Instance Fields via Find Instances
-If there's no singleton, use **`Find Instances`** first, then expand a specific instance and add its fields. The resulting address table entry points to that specific object:
+When this exists, right clicking an instance field in the main tree can show `Add this address to address list`. PINCE creates a pointer chain rooted at the singleton static field, then follows the field offset.
+
+This is usually much better than adding one absolute object address, because it can survive game restarts as long as the singleton field keeps pointing to the right object.
+
+`Dissect as structure` also appears on classes with a singleton. It opens the Structure View on the live singleton object. If a structure with the same class name already exists, PINCE reuses it instead of making a duplicate.
+
+### Instance fields without a singleton
+If there is no singleton, use `Find Instances`.
+
+Right click the class and choose `Find Instances`. PINCE scans memory for live objects of that class. Then you can expand a specific object and add fields from there.
+
+In the `Find Instances` tree, `Add this address to address list` is available for instance fields because PINCE has a concrete object base.
+
+For a one-hop field, the address table entry is an absolute address:
+```text
+0x7f8a12340000 + 0x18
 ```
-0x7f8a12340000 -> +0x18 (health)
+
+For a drilled nested field, PINCE creates a pointer chain from the object base.
+
+## Finding instances
+`Find Instances` scans memory for live objects of a class.
+
+This is useful for questions like:
+- Which of these many enemies is the one I am looking at?
+- Where are all `Player` objects?
+- Does this class even have live objects right now?
+- Can I pick a real object and inspect its fields as a structure?
+
+How it works internally: every managed object starts with a header word that identifies its type. For Mono this is usually a vtable pointer. For IL2CPP this is usually a class pointer. PINCE asks the collector for that marker, then scans readable/writable memory for it.
+
+The instance scan:
+- Uses a private scanner, so it does not disturb the main scan tab
+- Scans `ALL_RW` memory regions
+- Uses 4-byte alignment on x86 and 8-byte alignment on x64
+- Shows at most the first 2000 instances in the UI
+
+If no objects are found, PINCE shows `No live instances found`.
+
+If the runtime cannot provide the marker, PINCE shows `Could not resolve an instance marker for this class`. This can happen with some stripped or unusual IL2CPP builds.
+
+### Instance window menu
+Right clicking a found instance gives you:
+- `Add this address to address list`: adds the object base address
+- `Dissect as structure`: opens Structure View on this exact instance
+- `Copy Address`: copies the object address
+- `Invoke...`: shows class methods and opens the Invoke dialog with this instance already filled in
+
+The `Invoke...` submenu is disabled if the class has no methods.
+
+## Drilling through reference fields
+If a non-static field is another managed object, you can expand it.
+
+Example:
+```text
+inventory    Inventory @ 0x30
+  items      Item[] @ 0x10  [Inventory]
+  gold       Int32 @ 0x18   [Inventory]
 ```
 
-In the Find Instances tree, **`Add this address to address list`** is always available for instance fields (no singleton needed). For one-hop fields it uses the absolute address, for deeper fields it creates a pointer chain from the instance base.
+This lets you walk object references without manually calculating every pointer hop.
 
-## Tips and Tricks
-### Finding the Right Class
-Unity games often have hundreds of classes. Use the search box to filter by name. Common patterns:
-- **`Player`**, **`Character`**, **`Actor`**: player-related classes
-- **`Enemy`**, **`NPC`**, **`AI`**: enemy behavior
-- **`Inventory`**, **`Item`**, **`Equipment`**: item systems
-- **`Manager`**, **`Controller`**, **`System`**: game state managers
+PINCE keeps the offset path while you drill. If you add a deeply nested field to the address table, it creates the right pointer chain automatically.
 
-Remember that the search only matches the Name column, not the Value column. So you can search for class or field names but not type names or offsets.
+Some limits and caveats:
+- Static object fields cannot be drilled into from the tree
+- Drilling is limited to 16 levels to avoid circular references looping forever
+- At the limit you see `(maximum drill depth reached)`
+- If the field type cannot be resolved, you see `(type could not be resolved)`
+- Generic type parameters and interfaces are common cases where resolving the exact class may fail
 
-### Understanding Field Types
-- **Primitive types** (**`System.Int32`**, **`System.Single`**, **`System.Boolean`**): Direct values you can read/write.
-- **`System.String`**: Managed strings with dynamic length.
-- **Object references** (any class type): Pointers to other managed objects. Drill into them or export as structures.
-- **Arrays** (**`T[]`**): Managed arrays with a length prefix. The actual elements start after the array header.
-- **Value types** (**`Vector3`**, **`Quaternion`**): Inline structs, not pointers.
+## Working with methods
+Right click a method to get method actions.
 
-### When Find Instances Returns Nothing
-If **`Find Instances`** returns no results:
-1. Make sure the game is actually running and has created instances of the class.
-2. Some classes might be abstract or only used as base classes.
-3. The class might use a custom allocator that doesn't follow the standard object layout.
+### Disassemble
+`Disassemble` opens the method's native address in the disassembly view.
 
-If you see the error **`Could not resolve an instance marker for this class`**, it means the runtime doesn't expose the type information needed to identify instances.
+This is especially useful for IL2CPP. The class/method names help you find the interesting function, then the native disassembly is where you patch, NOP, trace, set watchpoints or make code caves.
 
-### Static Field Errors
-If you try to add a static field to the address table and see **`Static field address is unavailable for this runtime`**, it means the collector couldn't resolve the field's address. This is more common with IL2CPP games where static fields are stored differently than in Mono and the static field offset may not be calibrated.
+### Set Breakpoint
+`Set Breakpoint` sets a breakpoint at the method entry point.
 
-### Combining with Native Code Analysis
-The Dissector shows you the managed layer, but the actual game logic often lives in native code (especially in IL2CPP games where managed methods are compiled to native). Use **`Disassemble`** on methods to see the native implementation, then apply your normal reverse engineering techniques.
+This is useful when you know the method name but want to see when the game calls it, what thread calls it, what arguments look like or what code path led there.
+
+### Copy Address
+`Copy Address` copies the method's native address.
+
+### Invoke
+`Invoke...` opens the managed method invocation dialog.
+
+This can be very useful, but it is also one of the easier ways to crash or confuse the game. You are asking the target runtime to run a method now, maybe at a time the game did not expect.
+
+## Invoking methods
+The Invoke dialog lets PINCE call a managed method through the collector.
+
+It can be used to:
+- Test whether a method does what you think
+- Trigger game logic manually
+- Read a computed return value
+- Call a method on a specific object found with `Find Instances`
+
+For static methods, `Instance (this)` is disabled and set to `0`.
+
+For instance methods, you need a valid object pointer. There are a few ways to get one:
+- Open `Invoke...` from a found instance, which fills it in automatically
+- Use `Find instance...` in the Invoke dialog
+- Let PINCE fill it from a singleton, if the class has one
+- Paste an object address manually
+
+`Find instance...` scans for live instances of the declaring class and lets you pick from a dropdown. It shows up to 2000 addresses and says `Select a live instance:`. If truncated, it adds `(showing first 2000)`.
+
+### Parameter types
+The Invoke dialog handles these argument kinds:
+- Primitive values: normal text input, parsed as int/float/bool/etc
+- Strings: text input for managed string arguments
+- Objects: hex address input for object references
+- Simple structs/value types: one input per primitive field
+- Complex structs/value types: raw hex bytes, with a hint like `24 raw bytes (hex)`
+
+If a parameter type cannot be marshalled, the input is disabled. Calling the method shows `This method has a parameter type that can't be marshalled yet`.
+
+If parameter names are not exposed by the runtime, the collector makes names like `arg0`, `arg1` and so on.
+
+### Return values
+After a call, the result area shows what happened:
+- Primitive return values show as `Result: {value}`
+- String returns show the managed string content
+- Struct returns show `Result: field=value, field=value, ...` when fields are primitive
+- Complex struct returns show hex bytes
+- Void methods show `Returned (void)`
+- Exceptions show `Exception thrown (object @ {hex})`
+
+Bad input gives simpler errors:
+- Invalid `this` pointer: `Invalid instance pointer`
+- Bad arguments: `Could not parse the argument values`
+
+## Exporting classes as structures
+Right click a class and choose `Export as structure` to turn the managed class layout into a [PINCE structure](https://github.com/korcankaraokcu/PINCE/wiki/Structures).
+
+This is useful when you want a more comfortable view of object memory, especially after `Find Instances` gives you a real object address.
+
+Exporting does this:
+1. Creates a structure from instance fields
+2. Includes inherited instance fields, up to 32 parent levels
+3. Converts primitive fields into matching PINCE value types
+4. Turns object references into pointer fields
+5. Inlines simple value types like `Vector3` when their fields are primitive
+6. Falls back to byte arrays for fields it cannot represent nicely
+7. Opens the Structure Editor so you can review it
+
+If you cancel the Structure Editor, PINCE deletes the structure it just created.
+
+If a structure with the same name already exists, PINCE appends a counter like `Player_1` or `Player_2`. Self-referential types use cycle detection so recursive classes do not create infinite nested structures.
+
+## Dissecting as structure
+`Dissect as structure` skips the manual address step and opens [Structure View](https://github.com/korcankaraokcu/PINCE/wiki/Structures) on a live object.
+
+You can use it from:
+- A class with a detected singleton
+- A specific object in the `Find Instances` window
+
+If the structure does not exist yet, PINCE creates it. If one with the same name exists, PINCE reuses it.
+
+## Managed strings
+`System.String` fields get special handling when structures are exported.
+
+PINCE creates a `System.String` structure for the managed string layout.
+
+64-bit layout:
+- `vtable_ptr` at `0x00`: object type identifier
+- `sync` at `0x08`: synchronization block
+- `length` at `0x10`: character count
+- `chars` at `0x14`: UTF-16 character data
+
+32-bit layout:
+- `vtable_ptr` at `0x00`: object type identifier
+- `sync` at `0x04`: synchronization block
+- `length` at `0x08`: character count
+- `chars` at `0x0C`: UTF-16 character data
+
+When a `System.String` structure is added to the address table, PINCE reads `length` at runtime and adjusts the `chars` member length. It caps this at 4096 characters. Before that dynamic adjustment, the default preview is 32 bytes.
+
+## Good places to start
+Unity games often have hundreds or thousands of classes. These names are usually worth searching for:
+- `Player`, `Character`, `Actor`: player-related classes
+- `Enemy`, `NPC`, `AI`: enemy behavior
+- `Inventory`, `Item`, `Equipment`: item systems
+- `Health`, `Stats`, `Attributes`: values you may want to watch
+- `Manager`, `Controller`, `System`: game state and high-level logic
+- `Save`, `Config`, `Settings`: persistent data
+
+Search only matches the `Name` column, so search for class, field or method names. It will not find all fields of type `Int32` just because their `Value` column says `Int32 @ 0x18`.
+
+## What field types usually mean
+Some common managed types map pretty cleanly to memory concepts:
+- `System.Int32`: 4 bytes integer
+- `System.Int64`: 8 bytes integer
+- `System.Single`: Float32
+- `System.Double`: Float64
+- `System.Boolean`: usually 1 byte boolean
+- `System.String`: pointer to a managed string object
+- Class types: pointer/reference to another managed object
+- Arrays like `T[]`: pointer/reference to a managed array object
+- Value types like `Vector3` or `Quaternion`: inline structs, not object pointers
+
+For address table entries, always check the type after adding. The Dissector gives you the field information, but the address table may still need you to pick the right value type manually.
+
+## Common failures
+- `No supported managed runtime found in this process` means PINCE did not detect a supported Mono/IL2CPP runtime in the process maps. The runtime may not be loaded yet, the game may not be managed, the runtime may be unsupported or the target may be hiding/blocking things.
+- `Mono collector is not connected` means the collector is not ready anymore or failed while talking to the target. Reopening the tool after reattaching may help, but some failures need a game restart.
+- `Static field address is unavailable for this runtime` means the collector could see the field metadata but could not resolve a real runtime address for that static field.
+- `Could not resolve an instance marker for this class` means PINCE could not get the type marker needed for `Find Instances`.
+- `No live instances found` does not always mean the class is useless. It can mean no object exists yet, the object exists only in another scene, the class is abstract/base-only or the object layout is not what the scanner expects.
+
+## Combining it with normal PINCE tools
+The Dissector is not a replacement for the Memory Viewer, scanner or Libpince Engine. It gives you better names and better entry points.
+
+Common combinations:
+- Use `Find Instances`, add a field to the address table, then freeze or watch it
+- Use `Disassemble` on `TakeDamage`, then patch the native code in Memory Viewer
+- Use `Set Breakpoint` on a managed method, then inspect registers/stack when it hits
+- Export a class as a structure, then use Structure View to inspect different instances
+- Use method names to find the code path, then use Search Opcodes/Watchpoints for lower-level work
+
+For IL2CPP especially, remember that the method body is native code. The Dissector helps you find `Player.TakeDamage`, but the patching work still happens in the normal native-code tools.
