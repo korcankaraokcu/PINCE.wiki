@@ -1,44 +1,137 @@
 ## What are init files?
-There are four files found in **`~/.config/PINCE/`** that PINCE uses to control startup and attach behaviour. These files are auto-created (as empty files) on startup if they don't exist already.
+PINCE creates four init files under `~/.config/PINCE/`.
 
-You can use these to customize your reverse engineering environment or even have PINCE run [libpince](https://korcankaraokcu.github.io/PINCE/modules.html) scripts.
+You can use these files to run your own GDB commands or Python code automatically when PINCE starts and when you attach to a process.
 
-Note that PINCE launches GDB with the **`--nx`** flag, which means standard GDB init files like **`~/.gdbinit`** are **not** loaded. You should use PINCE's own init files instead.
+PINCE starts GDB with `--nx`, so normal GDB init files like `~/.gdbinit` are not loaded. Use these files instead.
 
-The four files are:
-- **`~/.config/PINCE/gdbinit`** - GDB commands, run once on startup
-- **`~/.config/PINCE/gdbinit_after_attach`** - GDB commands, run on startup and after every attach
-- **`~/.config/PINCE/pinceinit.py`** - Python script, run once on startup
-- **`~/.config/PINCE/pinceinit_after_attach.py`** - Python script, run after every attach
+The files are:
+- `~/.config/PINCE/gdbinit`
+- `~/.config/PINCE/gdbinit_after_attach`
+- `~/.config/PINCE/pinceinit.py`
+- `~/.config/PINCE/pinceinit_after_attach.py`
 
-The **`gdbinit`** and **`gdbinit_after_attach`** files run inside GDB so they can use GDB commands and syntax. The **`pinceinit.py`** and **`pinceinit_after_attach.py`** files run on the PINCE side as regular Python scripts, not inside GDB, so they cannot use **`gdb.execute()`** but they can import and use libpince directly.
+If they do not exist, PINCE creates them as empty files on startup.
 
-## gdbinit
-This file is sourced once when PINCE boots up (during GDB initialization). You can use this file to change GDB options for the session, setup variables or even create your own GDB commands to call them later from within PINCE.
+## Which File Should I Use?
+### `gdbinit`
+Use this for GDB commands that should run once when PINCE starts GDB.
 
-You can check out GDB's documentation [here](https://sourceware.org/gdb/onlinedocs/gdb/Sequences.html) on how to make your own commands and other useful information.
+Good for:
+- GDB settings
+- GDB convenience variables
+- Custom GDB commands
 
-## gdbinit_after_attach
-This file is sourced both on startup and every time you attach to a process (or create one). Ideally you would put process specific options and custom variables here to make sure they're refreshed whenever you change processes.
+Example:
+```
+set print pretty on
+set pagination off
 
-For making custom commands that you would use often, it would be better to place them in [gdbinit](#gdbinit) since that one is only sourced once.
+define myregs
+    info registers
+end
+```
 
-In addition to sourcing this file, PINCE also applies these GDB settings on every init:
-- **`set disassembly-flavor intel`**
-- **`set case-sensitive auto`**
-- **`set code-cache off`**
-- **`set stack-cache off`**
+### `gdbinit_after_attach`
+Use this for GDB commands that should run after attaching to a process or creating a new process.
 
-## pinceinit.py
-This file can be used to create your own [libpince](https://korcankaraokcu.github.io/PINCE/modules.html) scripts and functions. Libpince is written in Python so this file will also require Python instead of the GDB syntax in the other files.
+This file is also sourced during startup when PINCE initializes its GDB Python helpers, so keep commands safe to run more than once.
 
-Libpince has additional capability over GDB, like pointer scanning or improved variable scanning through integrated libraries, amongst other things, which you can leverage with this file.
+Good for:
+- Process-specific GDB settings
+- Commands that depend on a target process being available
+- GDB convenience variables you want refreshed after changing process
 
-The most likely use case would be creating functions tailored to your workflow which you can call inside our [libpince engine](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine) editor, instead of having to rewrite these functions there on each session.
+Example:
+```
+set follow-fork-mode child
+set detach-on-fork off
+set $my_value = 0
+```
 
-You can always revisit libpince documentation by going to the Memory Viewer window and then clicking on **`Help -> Libpince`**.
+For custom commands you always want available, `gdbinit` is usually a better place since it only runs once.
 
-## pinceinit_after_attach.py
-The same as above but this will only be called after attaching to a process.
+### `pinceinit.py`
+Use this for Python code that should run once when PINCE starts.
 
-This is the file you should use if you want automatic scripts that perform work or analyze the process you attach to, for example doing an array of bytes scan for a specific pattern and then modifying it upon attach.
+This runs on the PINCE side as a normal Python module. It does not run inside GDB, so you cannot use `gdb.execute()` here.
+
+Good for:
+- Helper functions for the Libpince Engine
+  - Functions from `pinceinit.py` are importable from Libpince Engine, but they are not added as plain names automatically. Use `import pinceinit` or `from pinceinit import my_helper` first.
+  - If `pinceinit.py` fails while loading, importing it later from Libpince Engine will fail too. Check the logs for the Python traceback.
+- Python utilities you do not want to rewrite every session
+- Importing `libpince` helpers
+
+Example:
+```python
+from libpince import debugcore
+
+def read_rax():
+    return debugcore.parse_and_eval("$rax")
+```
+
+After this file runs, functions like `read_rax()` can be reused from your own scripts.
+
+### `pinceinit_after_attach.py`
+Use this for Python code that should run after attaching to a process or creating a new process.
+
+This also runs on the PINCE side, not inside GDB.
+
+Good for:
+- Automatic setup after attach
+- Small scans you always run for a specific target
+- Process-specific helper variables or functions
+
+Example:
+```python
+from libpince import debugcore, utils
+
+pid = debugcore.currentpid
+process_name = utils.get_process_name(pid)
+print(f"Attached to {process_name} ({pid})")
+```
+
+## Execution Order
+When PINCE starts GDB:
+1. PINCE starts GDB with `--nx`
+2. PINCE sources `~/.config/PINCE/gdbinit`
+3. PINCE runs `~/.config/PINCE/pinceinit.py`
+
+When PINCE attaches to a process or creates a new one:
+1. PINCE initializes its GDB Python helpers
+2. GDB sources `~/.config/PINCE/gdbinit_after_attach`
+3. PINCE runs `~/.config/PINCE/pinceinit_after_attach.py`
+
+PINCE also applies these GDB settings during its GDB init helper:
+- `set disassembly-flavor intel`
+- `set case-sensitive auto`
+- `set code-cache off`
+- `set stack-cache off`
+
+## GDB Files vs Python Files
+The `gdbinit` files run inside GDB. Use GDB commands and GDB syntax there.
+
+The `pinceinit.py` files run inside PINCE as Python. Use Python syntax there.
+
+This means:
+- `gdbinit` can use commands like `set`, `define`, `source`, `break`
+- `pinceinit.py` can import Python modules and use `libpince`
+- `pinceinit.py` cannot use `gdb.execute()` because it is not running inside GDB's Python runtime
+
+## Troubleshooting
+If a GDB init command fails, check the GDB output / logs.
+
+If a Python init file fails, PINCE logs the Python traceback. Check the log file before assuming the file did not run.
+
+If you really need to load another GDB file, put a `source` command in one of the GDB init files:
+```
+source /path/to/your/file.gdb
+```
+
+## Libpince Scripts
+The Python init files are useful together with the [Libpince Engine](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine).
+
+You can define helper functions in `pinceinit.py`, then call them from the Libpince Engine later instead of rewriting them every session.
+
+You can open the Libpince documentation from the Memory Viewer with `Help -> Libpince`.
