@@ -1,110 +1,233 @@
-The scan interface is where you find memory addresses by searching for specific values. PINCE uses a filter-based approach like CE: you start with a broad search, then narrow it down by performing additional scans as the value changes in the game.
+The scan panel is where you find normal values in memory. Health, ammo, money, timers, coordinates, item counts, that sort of thing.
 
-## Scan Workflow
-Memory scanning works in two phases:
-- **First Scan:** Click **First Scan** to start fresh. This searches the entire memory space (or your selected scan scope) for values matching your criteria. The first scan will return thousands or millions of results.
-- **Next Scan:** After the first scan, click **Next Scan** to filter the previous results based on the new value or how it changed. Each next scan narrows down the results until you've isolated the addresses you want.
+The usual idea is simple:
+1. Search for a value
+2. Change that value in the game
+3. Search again using the new value or how it changed
+4. Repeat until only a few results are left
+5. Add the good looking ones to the address table and test them
 
-Clicking the button again after **First Scan** (it now reads **New Scan**) will reset your scan session and start anew.
+Most failed scans are not because the scanner is broken. It is usually the wrong value type, the game showing a rounded value, the value being stored somewhere weird or the scan scope being too small.
 
-## Value Types
-The **Value Type** dropdown determines what kind of data you're searching for:
-- **Int(any):** Searches for any integer size (8, 16, 32 or 64 bit). Useful when you don't know the exact size.
-- **Int8, Int16, Int32, Int64:** Searches for specific integer sizes. Int32 is the most common for modern games.
-- **Float(any):** Searches for any floating point size (32 or 64 bit).
-- **Float32, Float64:** Searches for specific float sizes. Float32 is most common.
-- **Any(int, float):** Searches for both integer and float values at once. Useful when you don't know whether the value is stored as an integer or a float.
-- **String:** Searches for text strings.
-- **ByteArray:** Searches for raw byte patterns (array of bytes).
+## Basic Scan Loop
+Start with something visible if you are new to this. Ammo is better than health because you can usually change it by exactly `1` whenever you want.
 
-## Scan Types
-The **Scan Type** dropdown determines how PINCE compares values. Available options depend on whether you're doing a first scan or a next scan:
-- **For First Scans:**
-    - **Exact:** Finds values exactly equal to what you entered.
-    - **Not:** Finds values not equal to what you entered.
-    - **Less Than:** Finds values less than what you entered.
-    - **More Than:** Finds values more than what you entered.
-    - **Between:** Finds values between two numbers (use both input fields).
-    - **Unknown Value:** Finds all values (useful for starting a scan when you don't know the exact value).
-- **For Next Scans:**
-    - **Exact:** Finds values that now equal what you entered.
-    - **Not:** Finds values that now differ from what you entered.
-    - **Increased:** Finds values that have gone up since the last scan.
-    - **Increased by:** Finds values that have gone up by a specific amount.
-    - **Decreased:** Finds values that have gone down since the last scan.
-    - **Decreased by:** Finds values that have gone down by a specific amount.
-    - **Less Than:** Finds values less than what you entered.
-    - **More Than:** Finds values more than what you entered.
-    - **Between:** Finds values between two numbers.
-    - **Changed:** Finds values that have changed (any direction).
-    - **Unchanged:** Finds values that haven't changed.
+Example with ammo:
+1. Attach to the game
+2. Set `Value Type` to `Int32`
+3. Set `Scan Type` to `Exact`
+4. Enter the current ammo value, for example `30`
+5. Click `First Scan`
+6. Spend one bullet in the game
+7. Enter the new value, for example `29`
+8. Click `Next Scan`
+9. Repeat until the result count is small
+10. Double click likely addresses to add them to the address table
+11. Change or freeze them and see which one actually affects the game
 
-For String and ByteArray types, only **Exact** is available for next scans. For first scans, **Exact** and **Unknown Value** are available.
+After the first scan, `First Scan` becomes `New Scan`. Clicking `New Scan` throws away the current scan and starts over.
+
+Pressing `Enter` in the value field runs the next sensible scan. Before the first scan it starts a first scan, after that it runs `Next Scan`. `Ctrl+Enter` starts a new scan.
+
+## First Scan vs Next Scan
+`First Scan` creates the first result list. It searches the selected memory regions and stores every address that matches.
+
+`Next Scan` filters that existing result list. It does not search the whole process from scratch, it checks the previous matches and keeps only the ones that still fit.
+
+That is why the first scan can return millions of results but later scans get much faster.
+
+`Undo Scan` goes back one scan step. Useful when you picked the wrong next scan type or changed the game value in a bad way.
+
+`Cancel Scan` asks the scanner to stop the current scan. This is mainly useful for huge first scans, `Full` scans or bad `ByteArray` searches.
+
+## Picking a Value Type
+`Value Type` decides how PINCE reads the bytes it finds.
+
+For most normal game values:
+- Start with `Int32` for whole numbers like ammo, money, levels, item counts and health shown as `100`
+- Try `Float32` for coordinates, speed, timers, bars, percentages and values that feel smooth
+- Try `Int16` or `Int8` for small old games, emulators, flags and compact structs
+- Try `Int64` for very large counters or games that store everything as 64-bit values
+- Use `Int(any)` if you know it is an integer but not the size
+- Use `Float(any)` if you know it is a float but not whether it is 32-bit or 64-bit
+- Use `Any(int, float)` if you really have no idea, but expect more results
+- Use `String` for text
+- Use `ByteArray` for raw byte patterns, usually code or known binary data
+
+The default `Int32` is a good first guess. Do not jump straight to `Any(int, float)` unless you need it. It can find more stuff but that also means more junk to filter.
+
+After the first scan, `Value Type` is locked until `New Scan`. Changing the type would make the old result list meaningless, so PINCE resets the scan when you do it before starting.
+
+## Picking a Scan Type
+`Scan Type` decides how PINCE compares memory against your input or against the previous scan.
+
+For first scans:
+- `Exact` finds values equal to what you typed
+- `Not` finds values that are not equal to what you typed
+- `Less Than` finds values below your input
+- `More Than` finds values above your input
+- `Between` uses both value fields as a range
+- `Unknown Value` takes a snapshot without needing a value
+
+For next scans:
+- `Exact` keeps values that now equal what you typed
+- `Not` keeps values that now do not equal what you typed
+- `Increased` keeps values that went up since the previous scan
+- `Increased by` keeps values that went up by the amount you typed
+- `Decreased` keeps values that went down since the previous scan
+- `Decreased by` keeps values that went down by the amount you typed
+- `Less Than` keeps values below your input
+- `More Than` keeps values above your input
+- `Between` keeps values inside the range
+- `Changed` keeps anything that changed
+- `Unchanged` keeps anything that stayed the same
+
+For `String` and `ByteArray`, next scans only support `Exact`. First scans support `Exact` and `Unknown Value`.
+
+## Unknown Value Scans
+Use `Unknown Value` when the game does not show the number. For example hidden stamina, suspicion meters, internal timers or a charge value behind a bar.
+
+The first `Unknown Value` scan does not need an input. PINCE takes a snapshot of matching memory and waits for you to narrow it down.
+
+A typical hidden value scan looks like this:
+1. Start with `Unknown Value`
+2. Make the value go up in the game
+3. Use `Increased`
+4. Make the value go down
+5. Use `Decreased`
+6. Wait without changing it
+7. Use `Unchanged`
+8. Repeat until the result list is manageable
+
+`Changed` is useful when you know something happened but not the direction. `Unchanged` is useful to throw away noisy values while you keep the game state stable.
+
+## Values That Lie
+Games do not always store the number exactly as it appears on screen.
+
+Some common cases:
+- The UI says `100` but memory stores `99`, `100.0`, `0.75`, `7500` or a pointer to an object that contains the real value
+- The UI rounds a float, so `12.5` on screen might be `12.483921` in memory
+- Health bars often store a float ratio like `0.0` to `1.0`
+- Money might be split into multiple values, cached for display or checked by server code
+- Some games encrypt or obfuscate important values
+
+If `Exact` does not work, try `Unknown Value` with `Increased` and `Decreased`. If an integer scan fails for a bar or physics value, try `Float32`.
 
 ## Scan Scope
-The **Scan Scope** dropdown controls which memory regions PINCE searches:
-- **Basic:** Searches heap, stack and executable memory. Fastest option, works for some games.
-- **Normal:** Searches heap, stack, executable memory and BSS (uninitialized data). Good balance of speed and coverage, works for most games.
-- **Read+Write:** Searches all readable and writable memory regions. Slower but catches more values.
-- **Full:** Searches all readable memory regions including read-only. Slowest but most thorough.
+`Scan Scope` controls which memory regions are searched.
 
-My recommendation is to start with the default Normal. If you can't find what you're looking for, try Read+Write. Full is not really recommended for normal variables unless you're trying to search for AOB (Array of Bytes/ByteArray) values.
+The options are:
+- `Basic`: heap, stack and executable memory. Fastest, but can miss values
+- `Normal`: heap, stack, executable memory and `BSS`. This is the default and usually the best starting point
+- `Read+Write`: all readable and writable memory regions. Slower, but catches more normal variables
+- `Full`: all readable memory regions, including read-only mappings. Slowest and usually overkill for normal values
 
-## Endianness
-The **Endianness** dropdown controls byte order for multi-byte values:
-- **Host:** Uses your system's native byte order (usually little endian on x86/x64).
-- **Little:** Forces little endian byte order (most common for x86/x64 games).
-- **Big:** Forces big endian byte order (used by some console games, emulators or network protocols).
+Start with `Normal`. If the value is not found, try `Read+Write`. `Full` is mostly useful when you know what you are doing, for example some `ByteArray` searches.
 
-Most of the time you'll use Host. Only change this if you're searching for values from a different architecture.
-
-## Alignment
-The **Alignment** dropdown controls memory alignment filtering:
-- **Auto:** Automatically determines alignment based on value type.
-- **1, 2, 4, 8, 16:** Only searches addresses that are multiples of the selected alignment.
-
-Using alignment can speed up scans significantly. For example, 4-byte integers are usually aligned to 4-byte boundaries, so you can skip addresses that aren't multiples of 4.
-
-## Hex Checkbox
-The **Hex** checkbox toggles hexadecimal input mode for integer scans. When checked, you can enter values in hex format (like **`FF`** instead of **`255`**). Useful when working with raw memory values or byte patterns. This checkbox is only enabled for integer value types.
-
-## Value Input Fields
-You have two input fields for entering search values, separated by a **`<->`** label:
-- **First field:** The primary value to search for.
-- **Second field:** Used for "Between" scans to specify the range.
-
-For most scan types you only need the first field. The second field and the **`<->`** label are only visible when you select "Between" as the scan type.
+Changing `Scan Scope` resets the scan. After the first scan it is locked until `New Scan`.
 
 ## Manage Scan Regions
-The **Manage Scan Regions** button opens a dialog showing all memory regions that will be scanned. You can check regions to exclude them from your scan. This is useful for:
-- Speeding up scans by excluding irrelevant regions
-- Avoiding false positives from memory-mapped files
-- Focusing on specific modules or libraries
+`Manage Scan Regions` shows the regions that will be scanned. Checked regions are removed from the current scan.
 
-The dialog shows each region's ID, Start Address, Size(bytes), Type, Load Address, Perms and File. Check the boxes next to regions you want to exclude, then click OK. There's also an **Invert Selection** button to quickly flip your selection.
+This is useful when you want to:
+- Skip huge mapped files
+- Ignore regions that clearly cannot contain the value
+- Focus on a specific module or memory area
+- Make a slow scan less painful
 
-## Search Results Table
-After a scan, the results appear in a table with three columns:
-- **Address:** The memory address where the value was found.
-- **Value:** The current value at that address.
-- **Previous:** The value from the previous scan (useful for tracking changes).
+The dialog shows things like region id, start address, size, type, load address, permissions and file path. `Invert Selection` flips what is selected.
 
-**Double-click** any result to add it to the address table. You can also right click for a context menu:
-- **Copy Address (Ctrl+C):** Copies the selected address to clipboard. When multiple rows are selected, this becomes **Copy Addresses** (plural).
-- **Browse this memory region (Ctrl+B):** Opens the Memory Viewer's hex dump at this address.
-- **Disassemble this address (Ctrl+D):** Opens the Memory Viewer's disassembly at this address.
-- **Delete selection (Del):** Removes the selected results from the table.
+If you remove regions, PINCE remembers that for the current scan. Starting a fresh scan with `New Scan` is usually the cleanest way to get back to normal.
 
-## Typical Scan Workflow
-Here's a common workflow for finding a value like health:
-1. Start with **First Scan**, set Value Type to **Int32**, Scan Type to **Exact** (should be the defaults already).
-2. Enter the current health value (e.g. **`100`**) and click **First Scan**
-3. You'll get thousands/millions/billions (depending on game size) of results
-4. In the game, let your health change (e.g. take damage to go to **`95`**)
-5. Enter the new value (**`95`**) and click **Next Scan**
-6. Results narrow down significantly
-7. Repeat steps 4-5 until you have a manageable number of results (ideally less than 20)
-8. Double click promising addresses to add them to the address table
-9. Test each one by modifying the value or freezing it
+## Endianness
+`Endianness` controls byte order for multi-byte values.
 
-For values you can't see (like hidden stats), use **Unknown Value** for the first scan, then use **Increased**/**Decreased**/**Changed**/**Unchanged** for next scans as you observe the game behaviour.
+The options are:
+- `Host`: use your system byte order. On normal x86/x64 Linux this is little endian
+- `Little`: force little endian
+- `Big`: force big endian
+
+Use `Host` unless you have a reason not to. `Big` is mostly for emulators, file-like data, network-style data or targets that store values in big endian.
+
+Changing `Endianness` resets the scan before you start. After the first scan it is locked until `New Scan`.
+
+## Alignment
+`Alignment` filters which addresses are checked.
+
+The options are `Auto`, `1`, `2`, `4`, `8` and `16`.
+
+Normal values are often aligned. A 4 bytes integer is often at an address divisible by `4`, an 8 bytes value is often at an address divisible by `8`. Alignment makes scans faster and cuts down junk results.
+
+`Auto` is the normal choice. Use `1` if you suspect the value is packed into an odd address or if you are searching bytes.
+
+Changing `Alignment` resets the scan before you start. After the first scan it is locked until `New Scan`.
+
+## Hex Input
+`Hex` changes integer input from decimal to hexadecimal.
+
+With `Hex` checked, `FF` and `0xFF` both mean `255`. Negative hex works too, for example `-10` means `-0x10` when hex mode is on.
+
+`Hex` is only available for integer value types. It is mostly useful when you are working from disassembly, offsets, flags or raw memory values.
+
+## ByteArray Searches
+`ByteArray` searches bytes instead of typed numbers.
+
+Input is written as two hex characters per byte:
+```text
+48 8B 05 11 22 33 44
+```
+
+You can use `??` as a wildcard:
+```text
+48 8B ?? ?? ?? 89
+```
+
+This is useful for AOB-style searches where part of the pattern changes between launches. For code patterns, the Memory Viewer and Libpince Engine are usually the next step after you find the bytes.
+
+## Search Results
+After a scan, results appear with:
+- `Address`: where the value was found
+- `Value`: current value at that address
+- `Previous`: value from the previous scan
+
+PINCE may find more matches than it displays. The table shows up to `1000` rows, while the match count label still tells you the real count. Keep scanning until the count is small enough to test properly.
+
+Double click a result to add it to the address table.
+
+Right click results for common actions:
+- `Copy Address`: copy the selected address or addresses
+- `Browse this memory region`: open the Memory Viewer hex view around that address
+- `Disassemble this address`: open the Memory Viewer disassembly around that address
+- `Delete selection`: remove selected results from the scan list
+
+Green addresses are static according to PINCE. Static addresses are often nicer than heap addresses, but they can still be display copies or temporary values, so always test them.
+
+## Testing Results
+Finding an address is not the end. You still need to check if it is the real one.
+
+Good tests:
+- Change the value in the address table and see if the game changes
+- Freeze it and see if the game stops changing it
+- Let the game change it again and see if the address table updates
+- Restart the level or reload the save and see if it still makes sense
+
+Bad signs:
+- The value changes in PINCE but not in the game
+- The game changes once then snaps back
+- The address stops updating after a menu, loading screen or death
+- Freezing it breaks unrelated things
+
+If an address works only until restart, read the [[Pointers]] page next. If you need to find the code changing it, use [[Search Opcodes & Watchpoints|Search-Opcodes-and-Watchpoints]] from the address table.
+
+## When Scans Fail
+Try these before assuming the value cannot be found:
+- Switch between `Int32` and `Float32`
+- Use `Unknown Value` instead of `Exact`
+- Use `Increased` and `Decreased` instead of typing the exact displayed number
+- Change `Scan Scope` from `Normal` to `Read+Write`
+- Set `Alignment` to `1` if the value might be packed
+- Check if the game is online or server authoritative
+- Pause the game or keep the value stable while scanning
+- Scan for a nearby value, like current ammo instead of max ammo
+
+Sometimes the value you want is not the value you should edit. For example, editing health might do nothing because the game recalculates it from stats. In those cases, finding what writes to the value is usually more useful than fighting the scan forever.
