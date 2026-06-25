@@ -1,54 +1,9 @@
 ***Please note that right now this feature is still in an experimental stage, so most of the feature design might change in the near future. Please bear with us while we iterate on it.***
 
-## What Is Pointer Scanner For?
-Sometimes you find an address but that address stops working after restarting the game.
-
-That's normal. A lot of games allocate things in different places every time they start. So the value you found might be at `0x7f...` now, but after restart it can be somewhere else.
-
-Pointer scanner tries to find a path that leads to that address instead of saving the address directly. If that path starts from somewhere more stable, like a module base, it has a better chance of still working after restart.
-
-You should use pointer scanner when:
-- You already found the value with normal scanning
-- The address changes after restart / reload
-- You want a more permanent address table entry
-
-If you haven't found the value yet, don't start from here. Pointer scanner needs the current address of the value.
-
-## Some Terms
-**Target Address** is the current address of the value you want.
-
-**Pointer** is a value in memory that points to another address.
-
-**Offset** is a number added while following a pointer.
-
-**Pointer Chain** is the full path from a base address to your value.
-
-For example, a result can look like this:
-```text
-game.exe+0x123456 -> 0x18 -> 0x20 -> 0x8
-```
-
-PINCE resolves it like this:
-1. Read the pointer at `game.exe+0x123456`
-2. Add `0x18` and read the pointer there
-3. Add `0x20` and read the pointer there
-4. Add `0x8`, this is the final value address
-
-The first column in the result table is the base address. The other columns are offsets.
-
-`game.exe+0x123456` type bases are usually better than plain addresses because the module can move after restart and PINCE can still calculate the right place.
-
-## Before Scanning
-Attach PINCE to the process and find your value with normal scan first.
-
-Make sure the address is actually the value you care about. Some games keep display copies of values, so changing or tracking the wrong one might look correct for a while then break.
-
-It's also better to scan while the game is not changing too much. Pause the game if possible, stand still, keep the same menu open, etc. The target address should stay valid while the scan is running.
-
-Pointer scan files can get big. They're saved as `.lmptr` files, so choose a path with enough free space if you're doing a large scan.
+_This page starts from pointer scanning itself. If pointers don't make sense yet, read [Pointers](https://github.com/korcankaraokcu/PINCE/wiki/Pointers) first._
 
 ## Using Pointer Scanner
-The following steps should be enough for a first scan:
+First scan:
 1. Open the `Pointer Scanner` window by right clicking on the empty space inside the address table and selecting `Open pointer scanner`.
 
    If you already have a variable in the address table, right click on it and choose `Pointer scan for this address`, then skip to step 3.
@@ -68,6 +23,8 @@ PINCE first scans memory for possible pointers, then resolves them into pointer 
 You now have a pointer map file. Each row is one pointer chain that reached your target address during this scan.
 
 This doesn't mean every row is good. It only means it worked at the time of scanning.
+
+The first column is the base address. The other columns are offsets.
 
 You can double click a row to add it to the current address table.
 
@@ -129,11 +86,11 @@ Good things to test:
 - Go back to main menu then load again
 
 ## Advanced Options
-We recommend leaving `Advanced Options` unticked unless you know what you're doing or you have a specific need for them.
+Leave `Advanced Options` unticked unless you know what you're doing or need to change something.
 
-Be warned that increasing these parameters, especially depth, can result in longer scan times and bigger pointer map files.
+Increasing these parameters, especially depth, can result in longer scan times and bigger pointer map files.
 
-Defaults are roughly:
+Defaults:
 - Scan scope: `Normal`
 - Endianness: `Host`
 - Pointer size: chosen from the target process
@@ -152,7 +109,6 @@ This controls which memory regions PINCE looks through.
 - `Full`: every readable region, including read-only ones
 
 Start with `Normal`. Try `RW` or `Full` only if you can't find anything useful, because wider scans can be slower and noisier.
-
 ### Endianness
 This controls how pointer bytes are read.
 
@@ -164,7 +120,7 @@ This is normally picked from the target process.
 - 64-bit process: `8 Bytes`
 - 32-bit process: `4 Bytes`
 
-You usually don't need to touch this.
+You don't need to touch this most of the time.
 
 ### Max Depth
 This is how many offsets a chain can have.
@@ -184,16 +140,15 @@ Most of the time you can leave this alone. Try it only if you have a reason to b
 ### Max Results
 This stops the scan after a fixed number of results.
 
-It's useful for quick tests, but it can also stop before finding a good chain. For proper scans, it's usually better to leave it disabled.
+It's useful for quick tests, but it can also stop before finding a good chain. For proper scans, leave it disabled.
 
 ### Module Bases Only
 This keeps chains that start from module bases such as `game.exe+0x123456`.
 
-Keep it enabled if possible. These are usually more useful after restart. Disable it only when you can't find anything and want to allow absolute heap / stack bases too.
+Keep it enabled if possible. These are more useful after restart. Disable it only when you can't find anything and want to allow absolute heap / stack bases too.
 
 ## Common Problems
 ### "I did a filter with 2 `.lmptr` files and I don't have any result!"
-
 You probably need to start over with different scan settings.
 
 Try:
@@ -211,7 +166,6 @@ Try:
 - Lower `Max Depth`
 - Lower `Max Positive Offset`
 - Use `Max Results` only for quick testing
-
 ### "The chain works until restart, then it becomes `??`!"
 This is the main reason filtering exists.
 
