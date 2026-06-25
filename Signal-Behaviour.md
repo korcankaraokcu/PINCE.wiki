@@ -1,47 +1,75 @@
 ## Signals and Handling
-Programs will use signals to communicate with itself and even with the Operating System through the kernel. Sometimes the OS will also send signals to the program, especially if the program is misbehaving and must be stopped (like SIGSEGV).
+Signals are one of the ways Linux tells a process something happened. A program can also send signals to itself or other processes. Some are normal, some mean something went wrong. `SIGSEGV`, for example, usually means invalid memory access.
 
-This can be annoying sometimes, especially if GDB's default signal handling options cause the program to stop very frequently.
+When GDB is attached, signals go through GDB first. Depending on the signal settings, GDB can stop the process, print a message, pass the signal to the program or swallow it.
 
-Because of this, you can change GDB's signal handling in **`Settings -> Debug -> Handle Signals`**:
-- **Signal:** The name of all available Linux signals. Note that the list is generic and not all signals will be used by the target process
-- **Stop & Print:** Controls whether this signal will cause GDB to stop the process and print the signal to [log output](https://github.com/korcankaraokcu/PINCE/wiki/Logging)
-- **Pass to Program:** Controls whether GDB will let the process know that this signal was emitted
+You can change this in **`Settings -> Debug -> Handle Signals`**:
+- **Signal:** The signal name. The list is generic, so not every signal in there will be used by your target
+- **Stop & Print:** Whether GDB should stop the process and print the signal to [log output](https://github.com/korcankaraokcu/PINCE/wiki/Logging)
+- **Pass to Program:** Whether GDB should forward the signal to the target after handling it
 
-Still confused? You basically have 4 possible option pairs that will behave as following:
-- **Both unchecked:** The signal will be thrown into the void. When the signal is emitted, GDB will not stop the program, not print it and it won't be passed to the process so it won't even know it was emitted in the first place.
-  - This is useful for when you want GDB and the program to completely ignore a signal.
-- **Only Stop & Print checked:** GDB will stop the process and print the signal to the log output but will not pass it to the program.
-  - This is useful to analyze what signals and why they're emitted without causing the program to run its signal handling.
-- **Only Pass to Program checked:** GDB will not stop and print the signal and will automatically pass the signal to the process.
-  - This is the normal behaviour when GDB is not attached to a process.
-- **Both checked:** GDB will stop the process and print the signal to the log output. The signal will then be sent to the process upon resume.
-  - This is useful to analyze the program when a signal happens and then forward the signal to the program so it can do its usual signal handling routine.
+PINCE maps these checkboxes to GDB's `handle` command internally:
+```text
+handle SIGNAL stop/nostop print/noprint pass/nopass
+```
 
-Note that **Stop** and **Print** are tied together in PINCE. You can't stop without printing or print without stopping.
+`Stop` and `Print` are tied together in PINCE. You can't stop without printing or print without stopping from the dialog.
 
-### Default Signal Configuration
-By default, PINCE configures most signals to stop and pass to the program. The exceptions are:
-- **SIGINT** and **SIGTRAP** are not passed to the program (GDB catches them and doesn't forward them)
-- **SIGUSR1**, **SIGUSR2**, **SIGPWR**, **SIGXCPU**, **SIGXFSZ** and **SIGSYS** are disabled (won't stop GDB but still passed to the program) due to community feedback
-- A few other signals like **SIGALRM**, **SIGURG**, **SIGCHLD**, **SIGIO**, **SIGVTALRM**, **SIGPROF** and **SIGWINCH** are also set to not stop GDB by default
+The 4 possible combinations are:
+- **Both unchecked:** GDB ignores the signal and the program never sees it
+  - Useful when a signal is just noise and you don't want it to affect anything
+- **Only Stop & Print checked:** GDB stops and logs the signal, but the program never sees it
+  - Useful when you want to inspect why a signal happened without letting the program run its handler
+- **Only Pass to Program checked:** GDB does not stop, does not print and forwards the signal to the program
+  - This is usually what you want for spammy signals that are normal for the target
+- **Both checked:** GDB stops and logs the signal, then forwards it to the program when you resume
+  - Useful for serious signals like `SIGSEGV` when you want to inspect the crash but still keep normal signal behavior
 
-Generally if a signal is spammed and annoys you by constantly pausing the program, especially the **SIGUSR1**, **SIGUSR2** and **SIGXX** signals, you want to have only **Pass to Program** checked for them.
+## Default Signal Configuration
+By default, PINCE sets most signals to stop, print and pass to the program. The important exceptions are:
+- `SIGINT` and `SIGTRAP` stop and print, but are not passed to the program. GDB uses these internally a lot
+- `SIGUSR1`, `SIGUSR2`, `SIGPWR`, `SIGXCPU`, `SIGXFSZ` and `SIGSYS` don't stop or print, but are still passed to the program due to community feedback
+- `SIGALRM`, `SIGURG`, `SIGCHLD`, `SIGIO`, `SIGVTALRM`, `SIGPROF`, `SIGWINCH`, `SIGPOLL`, `SIGWAITING`, `SIGLWP`, `SIGPRIO`, `SIGCANCEL` and `SIGLIBRT` also don't stop or print by default
+- `SIG32` through `SIG127` are added to the list and default to stop, print and pass
 
-Signal settings are only applied to GDB when a process is attached. They are re-applied every time you change processes or modify settings while attached.
+Generally, if a signal keeps pausing the program and it isn't interesting, set it to **only Pass to Program**. This is common for `SIGUSR1`, `SIGUSR2`, `SIGALRM`, `SIGCHLD` and numbered signals like `SIG32`.
+
+Signal settings are applied after GDB is initialized and a process is attached. They are also re-applied when you change settings while attached.
+
+## `SIGSEGV` in Java and WINE
+Java uses `SIGSEGV` internally for memory management, so stopping on every `SIGSEGV` makes Java targets awful to debug.
+
+If **`Settings -> Java -> Ignore SIGSEGV for Java processes`** is enabled and the attached process name starts with `java`, PINCE overrides `SIGSEGV` to:
+```text
+nostop noprint pass
+```
+
+This override is applied after the normal signal list. So if you manually set `SIGSEGV` in the Handle Signals dialog but this Java option is still enabled, the Java option wins for detected Java processes.
+
+WINE can also use `SIGSEGV` a lot. Some WINE games keep throwing it at short regular intervals and GDB stopping on every one of them gets annoying fast. PINCE does not currently have a separate WINE auto-override for this, so if a WINE target keeps stopping on `SIGSEGV`, set `SIGSEGV` to **only Pass to Program** manually.
 
 ## Interrupt Signal
-You can configure which signal PINCE uses to interrupt (pause) the process in **`Settings -> Debug`** under the **Interruption signal** dropdown. The default is **SIGINT**.
+You can configure which signal PINCE uses to interrupt, meaning pause, the process in **`Settings -> Debug -> Interruption signal`**. The default is `SIGINT`.
 
-When **SIGINT** is selected (the default), PINCE uses GDB's internal interrupt mechanism which doesn't actually deliver a signal to the process. When any other signal is selected, PINCE sends that signal to the process via **`kill`** to make it stop.
+When `SIGINT` is selected, PINCE uses GDB's internal `interrupt` command. This does not actually deliver `SIGINT` to the process.
 
-The chosen interrupt signal is always set to stop and not pass to the program, regardless of what you configured in the Handle Signals dialog.
+When another signal is selected, PINCE sends it to the process with `kill` while the process is running. For example, selecting `SIG34` makes PINCE run the equivalent of:
+```text
+kill -34 $pid
+```
 
-## Finding Signals
-If you're unsure which signal is causing you issues, you can always check GDB output to see what signal is being caught and use the above instructions to handle it according to your preference.
+The selected interrupt signal is always forced to stop and not pass to the program. PINCE does this after applying the rest of the signal settings, so the interrupt signal setting wins over the Handle Signals dialog.
 
-To find the problematic signal:
-1. Make sure that either GDB file logging or GDB output async is on. More info [here](https://github.com/korcankaraokcu/PINCE/wiki/Logging).
-2. When the signal stops your program, you should be able to check either the GDB file log or terminal output (depending on what you chose at step 1) for a message similar to this:
-   - **`~"1 \"process_name\" received signal SIGNAME, info about the signal`**
-3. **`SIGNAME`** will be the name of your problematic signal so you can now follow the instructions [above](#signals-and-handling) to customize this signal's behaviour.
+## Finding Problem Signals
+If you're not sure which signal is stopping the process, turn on GDB output and reproduce the stop.
+
+To find it:
+1. Enable either GDB file logging or GDB async output. More info is in [Logging](https://github.com/korcankaraokcu/PINCE/wiki/Logging)
+2. Wait until the target stops
+3. Check the GDB log or terminal output for something like:
+```text
+~"1 \"process_name\" received signal SIGNAME, info about the signal"
+```
+4. `SIGNAME` is the signal you need to change in **`Settings -> Debug -> Handle Signals`**
+
+For most spammy signals, the fix is **only Pass to Program**.
