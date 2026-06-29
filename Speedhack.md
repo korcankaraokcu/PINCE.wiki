@@ -92,15 +92,18 @@ The speed value is converted to a fraction (**`numerator / denominator`**) for p
 
 When you change the speed while speedhack is already enabled, PINCE re-anchors the bases. It stores the current real time and current fake time as the new base pair before applying the new multiplier. This avoids jumps in time, so changing from `0.5` to `2.0` should continue from the current fake time instead of snapping forward or backward.
 
+For native Linux processes, this update is double-buffered so the hook never reads half-updated state. For WINE/Proton processes, the update happens while the process is stopped.
+
 Sleep functions need the opposite treatment. If the game asks to sleep for 1 second at `2.0` speed, the real sleep should only take `0.5` seconds. That is why **`nanosleep`** is divided by the speed multiplier instead of multiplied.
 
 The hooks are installed by:
-1. Allocating a code cave in the target process's memory
+1. Allocating an executable code cave in the target process's memory
 2. Writing assembly code into the cave that reads the real time and scales it before returning the fake value
-3. Overwriting the first few bytes of the target function with a jump to the cave
-4. Verifying the write by reading back the patched bytes
+3. Making the target function's page writable if needed
+4. Overwriting the first few bytes of the target function with a jump to the cave
+5. Verifying the write by reading back the patched bytes
 
-All of this happens while the target process is paused via ptrace, so there's no race condition with threads executing the patched code mid-install.
+The target process is paused via ptrace while hooks are installed or removed.
 
 The Wine speedhack requires a trampoline to relocate the overwritten prologue of **`RtlQueryPerformanceCounter`** and jump back into the original function. If the prologue contains relative branches, calls, returns or `RIP`-relative operands that can't be safely relocated, the installation fails.
 
@@ -121,4 +124,7 @@ If speedhack fails to enable, check the logs for details. Common failure reasons
 - No time functions could be located (Linux)
 - `ntdll.dll` export couldn't be resolved (WINE)
 - Memory allocation failed
+- Memory protection change failed
+- Patch write verification failed
 - The function prologue couldn't be safely relocated (WINE)
+- A WINE thread couldn't be stepped out of the patch site or code cave
