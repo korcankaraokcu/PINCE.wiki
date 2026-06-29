@@ -111,11 +111,18 @@ Below you can also find aliases for the common functions you will probably want 
 
 ### Memory allocation
 - **`alloc(size, name=None)`**
-  - Allocates `size` bytes of executable memory in the attached process and returns its address. The memory is `RWX`, so it is directly usable as a code cave.
+  - Allocates `size` bytes of writable memory in the attached process and returns its address. Use this for data/buffers, not code caves.
   - If you do not pass a `name`, an automatic one is generated. Provide one if you want to free it later by name.
 - **`dealloc(name)`**
   - Frees memory previously allocated with `alloc(size, name)`.
   - Only call this for allocations made by `alloc()`. Freeing the wrong thing can crash the process.
+- **`alloc_cave(size, name=None, near=None)`**
+  - Allocates `size` bytes of executable memory via `mmap` and returns its address. Use this for code caves.
+  - `near` is an optional address hint for `mmap`, useful when the cave needs to be close enough for relative jumps. It is a hint, not a guarantee.
+  - If you do not pass a `name`, an automatic one is generated. Provide one if you want to free it later by name.
+- **`dealloc_cave(name)`**
+  - Frees a code cave previously allocated with `alloc_cave(size, name, near)`.
+  - Only call this for allocations made by `alloc_cave()`. Do not mix `dealloc()` and `dealloc_cave()`.
 
 ### Assembling and disassembling
 - **`assemble(instructions, address=0)`**
@@ -158,7 +165,7 @@ That distinction matters:
 - `print()` prints to the Libpince Engine output pane, not the game.
 - A normal Python variable lives in PINCE. It is not a variable in the target process.
 - `read_*`, `write_*`, `patch()` and `nop()` touch the target process memory.
-- `gdb("call ...")`, `alloc()` and `dealloc()` can make the target execute code. If the call blocks, crashes or hits a bad state, the game can hang/crash too.
+- `gdb("call ...")`, `alloc()`, `dealloc()`, `alloc_cave()` and `dealloc_cave()` can make the target execute code. If the call blocks, crashes or hits a bad state, the game can hang/crash too.
 - If the process is running while a helper needs GDB, PINCE may briefly interrupt it and continue it afterwards.
 
 ## Examples
@@ -206,11 +213,13 @@ Most of them come as `[ENABLE]`/`[DISABLE]` pairs that are ready to be sent to t
 | **Read/write address** | The simplest one: resolve an address, read an int, write it back changed. |
 | **AOB scan + NOP** | Scan for a pattern and NOP out the matched bytes, then restore them on disable. |
 | **AOB scan + patch** | Scan for a pattern and patch an instruction on enable, restore it on disable. The example turns a `-1` decrement into a `+2` so a value climbs instead of dropping. |
-| **Code injection** | The full detour: read the target instruction, allocate a code cave, jump there, run your code, optionally re-run the original, jump back. The disable half restores the original bytes and frees the cave. |
+| **Code injection** | The full detour: read the target instruction, allocate a code cave near the target, jump there, run your code, optionally re-run the original, jump back. The disable half restores the original bytes and frees the cave. |
 
 ### A word on code injection safety
 The `Code injection` template handles the boring math like instruction-boundary alignment, cave layout and return-jump construction, but two things can still bite you when more than your target instruction gets pulled into the stolen window:
 - **RIP-relative loads in stolen bytes.** When stolen instructions like `mov rax, [rip+0x1234]` get relocated into the cave, the `[rip+...]` displacement now points to garbage. Same for `lea rax, [rip+...]` and friends. These will silently load wrong data or segfault when the cave runs.
 - **Relative branches in stolen bytes.** `jmp rel32`, `jcc rel32` and `call rel32` all encode their offset relative to the original PC, so they jump to the wrong place after relocation.
+
+The template passes `near=target` to `alloc_cave()` so the kernel is asked for a cave close to the patched instruction. `mmap` can still ignore that hint, so relative jump reach is improved but not guaranteed.
 
 Add `print(disassemble_bytes(original, target))` before the `patch()` call to see what is being stolen. If the disassembly contains any `[rip+...]`, `jmp`, `call` or `jcc`, pick a different target where the surrounding instructions are plain ALU/load/store ops.
