@@ -6,6 +6,8 @@ You're most likely catching a signal that is unhandled where GDB's default behav
 
 You can find a fix for this [here](https://github.com/korcankaraokcu/PINCE/wiki/Signal-Behaviour).
 
+A common freezing signal on WINE/Proton games will be SIGSEGV.
+
 ## PINCE freezes/crashes while scanning
 If you encounter freezes/crashes while scanning, check to make sure you're not using expensive scanning options as those can trigger a ***Segmentation Fault*** from running out of memory. An example of an expensive scan is running **`Int(any)`** or **`Float(any)`** with **`UNKNOWN`** scan type. 
 
