@@ -205,7 +205,9 @@ Common shortcuts:
 ## Refreshing and Auto Update
 The address table updates periodically when auto-update is enabled. You can change this from settings.
 
-The refresh button forces an update and clears PINCE's expression cache. Use it if a pointer, expression or symbol looks stale.
+PINCE caches resolved address expressions for performance. The cache is cleared automatically when the process changes, when the target stops and after user run GDB or Libpince Engine commands/scripts that may change expressions, symbols, mappings or convenience variables.
+
+The refresh button forces an immediate update and clears the expression cache manually. Use it if a pointer, expression or symbol still looks stale.
 
 If the target process is not attached, rows can still exist in the table, but live values cannot be read.
 
