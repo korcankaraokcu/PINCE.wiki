@@ -81,9 +81,9 @@ PINCE asks for register expressions. These are the address expressions it should
 mov eax, [rcx+0x14]
 ```
 
-you would usually enter:
+Register names must start with `$`, so you would enter:
 ```text
-rcx+0x14
+$rcx+0x14
 ```
 
 When the instruction hits, PINCE records the addresses produced by that expression. The tracking window can also show the current value at those addresses using the selected value type.
@@ -106,13 +106,15 @@ Failed to set watchpoint at address {address}
 ```
 
 ## Limits and Slowdowns
-Watchpoints are limited by CPU debug registers. On x86/x64, you usually only get 4 hardware watchpoint/breakpoint slots.
+Watchpoints are limited by CPU debug registers. PINCE budgets `4` hardware watchpoint/breakpoint slots on x86/x64.
 
 PINCE also splits larger watched ranges:
-- 64-bit target: chunks up to `8` bytes
-- 32-bit target: chunks up to `4` bytes
+- 64 bits GDB inferior: chunks up to `8` bytes
+- 32 bits GDB inferior: chunks up to `4` bytes
 
-So watching a large value or range can consume multiple slots. If all hardware slots are used, setting another watchpoint can fail.
+Size is not the only factor. Hardware watchpoints must also be aligned, so an unaligned range can require several slots even when it is no larger than the nominal `8` or `4` bytes limit.
+
+PINCE calculates the complete slot requirement before creating the watchpoint. If there are not enough free slots, it creates nothing. If GDB fails partway through creating a split watchpoint, PINCE removes the parts it already created.
 
 Tracked watchpoints continue automatically, but they are still based on GDB watchpoints. If the watched address is touched thousands of times per second, the game can still slow down badly.
 
