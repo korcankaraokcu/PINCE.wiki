@@ -46,7 +46,9 @@ It can be:
 - A pointer chain made with the `Pointer` checkbox in `Add Address Manually`
 - A relative child address, like `+0x4`, when the row is under a parent with a resolved address
 
-If an address resolves cleanly, PINCE reads the value and updates the `Value` column. If it cannot resolve or read it, you will usually see `??` or an unchanged value.
+If an address resolves cleanly, PINCE reads the value and updates the `Value` column. If the address resolves but cannot be read, the value is left blank. A failed pointer chain shows `P->??` in the Address column, while a relative child whose parent cannot be resolved shows `???`.
+
+A bare module expression such as `libgame.so+0x1234` uses the module's logical load base. An indexed form such as `libgame.so[0]+0x1234` explicitly uses the start of its first raw memory mapping. These addresses are not guaranteed to be the same.
 
 Green addresses are static according to PINCE. Static is usually better than heap, but it does not automatically mean the value is useful. It can still be a display copy or some temporary cached value.
 
@@ -130,7 +132,7 @@ Scripts can have sections:
 # code that runs when unchecked
 ```
 
-The tags are case-insensitive and surrounding whitespace is ignored. If a script has no tags, the whole script runs when enabled and nothing runs when disabled.
+The tags are case-insensitive and surrounding whitespace is ignored. A script with only `[ENABLE]` runs all its other code when checked and has nothing to disable. A script with only `[DISABLE]` has an empty enable half and runs all its other code when unchecked. If a script has no tags, the whole script runs when enabled and nothing runs when disabled.
 
 The script namespace is created the first time you enable it and kept for that table entry. Variables made in `[ENABLE]` can be used later in `[DISABLE]` during the same PINCE session.
 
@@ -205,7 +207,7 @@ Common shortcuts:
 ## Refreshing and Auto Update
 The address table updates periodically when auto-update is enabled. You can change this from settings.
 
-PINCE caches resolved address expressions for performance. The cache is cleared automatically when the process changes, when the target stops and after user run GDB or Libpince Engine commands/scripts that may change expressions, symbols, mappings or convenience variables.
+PINCE caches resolved address expressions for performance. The cache is cleared automatically when the process changes, when the target stops and after you run GDB or Libpince Engine commands/scripts that may change expressions, symbols, mappings or convenience variables.
 
 The refresh button forces an immediate update and clears the expression cache manually. Use it if a pointer, expression or symbol still looks stale.
 
@@ -215,13 +217,15 @@ If the target process is not attached, rows can still exist in the table, but li
 A session is a `.pct` cheat table file.
 
 It saves:
-- Address table rows, including groups, pointer chains, types, values, freeze states and script entries
+- Address table row definitions, including descriptions, groups, hierarchy, pointer chains, types, display settings and script entries
 - Bookmarks and comments
 - Session notes
 - Structure definitions
 - Process name
 
-It does not save a live process snapshot. It does not keep the game running, restore memory, restore allocated code caves or magically make heap addresses valid again.
+It does not save current memory values, whether rows are checked or frozen, captured freeze values or directional freeze modes. Loaded rows start unchecked with a fresh default freeze state.
+
+It also does not save a live process snapshot. It does not keep the game running, restore memory, restore allocated code caves or magically make heap addresses valid again.
 
 Loading a `.pct` restores the table data. You still need to attach to the right process for values to resolve and update.
 
@@ -230,6 +234,8 @@ Use the folder button or `Ctrl+O` to load a session. Use the disk button or `Ctr
 PINCE tracks unsaved changes and asks before closing or loading another table.
 
 Session files have a version number. Current sessions are version `3`. Older sessions are migrated when loaded if PINCE still understands their format.
+
+Malformed or unsupported session data is validated and rejected before any part of it replaces the current session.
 
 ## What To Save
 A good table usually has:
