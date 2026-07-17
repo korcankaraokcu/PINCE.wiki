@@ -73,16 +73,24 @@ You can use register values in expression fields:
 `$pc` and `$sp` are GDB's generic program counter and stack pointer names. Architecture-specific names like `$rip`, `$eip`, `$rsp` and `$esp` also work when they exist for the target.
 
 ### Math
-Pure hex math like `0x1000+0x20` is evaluated locally by PINCE as a fast path without calling GDB.
-
-Anything more complex goes to GDB.
+The address table evaluates simple hexadecimal arithmetic like `0x1000+0x20` locally as a fast path. Other expression fields may send the same expression to GDB. Anything more complex goes to GDB.
 
 ### Module + Offset
 You can reference module bases by name and add an offset:
 - `game.exe+0x10`
 - `libc.so.6+0x1000`
 
-When GDB can't parse the expression directly, PINCE replaces each module name with its base address from the memory regions and retries.
+PINCE first lets GDB resolve the expression so real symbols take priority. If that fails, a bare module name refers to the module's logical load base. PINCE calculates this from its mapped file offsets:
+```
+logical base = min(mapping start - file offset)
+```
+
+The logical base is not necessarily the start of the first mapped region. It can even be below the first VMA when the beginning of the file is not mapped. A VMA is one mapped memory range, normally represented by one line in `/proc/<pid>/maps`.
+
+If a module basename is unique, you can use it directly. If different mapped files have the same basename, PINCE leaves that ambiguous name unresolved instead of guessing. Use the full mapped path to select one, for example:
+```
+/path/to/game.exe+0x10
+```
 
 This works inside larger expressions too:
 ```
@@ -90,9 +98,18 @@ This works inside larger expressions too:
 ```
 
 ### Module Indexing
-If a module is loaded multiple times, you can pick a specific instance with bracket indexing:
-- `kmines[2]` picks the 3rd mapping of `kmines`
-- `libc.so[0]` picks the 1st mapping of `libc.so`
+Bracket indexing explicitly selects a raw VMA start for that basename:
+- `game.exe[0]` selects the first mapping of `game.exe`
+- `game.exe[1]` selects the second mapping
+- `game.exe[2]` selects the third mapping
+
+Indexes are zero-based and follow mapping order. They do not represent separately loaded instances; one normally loaded module usually has several mappings for code, data and other sections.
+
+`game.exe` and `game.exe[0]` therefore have different meanings and can resolve to different addresses. For example, if the first visible mapping starts at `0x401000` with file offset `0x1000`:
+```
+game.exe       -> 0x400000
+game.exe[0]    -> 0x401000
+```
 
 ## Allocation Using Expressions
 Some GDB expressions allocate memory in the target process depending on the context.
