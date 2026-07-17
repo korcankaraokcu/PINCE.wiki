@@ -9,7 +9,7 @@ Open it from the Memory Viewer menu: **`View -> Bookmarks`**
 
 The Bookmarks window has this layout:
 - **Left pane:** A list labeled **Bookmarked Addresses** showing all bookmarked addresses
-- **Right pane:** Two read-only fields: **Info** (shows region details) and **Comment** (shows your comment)
+- **Right pane:** Two read-only fields: **Info** (shows GDB symbol information for the selected address) and **Comment** (shows your comment)
 
 ## Creating Bookmarks
 You can create bookmarks from the disassembly view in several ways:
@@ -62,6 +62,10 @@ Bookmarks store three pieces of information:
 - **Address region details** - the memory region name, offset within that region and the region's index among same-named regions
 
 When you load a session or reattach to the same process, PINCE relocates bookmarks using the stored region details. It looks up the same memory region by name and index, then applies the stored offset to calculate the new address.
+
+Bookmark relocation is VMA-relative. The stored region name is the mapped file's basename, and its zero-based region index is the same `[n]` shown in **Memory Regions**. This is different from a bare `module+offset` expression, which uses the module's logical load base rather than `module[0]`.
+
+Because relocation uses basenames and mapping indexes, duplicate basenames or a changed ordering of same-named mappings can make a bookmark ambiguous or prevent it from relocating correctly.
 
 Bookmarks are saved as part of session files (.pct format). They're included in the session data alongside the address table, notes and structures.
 
