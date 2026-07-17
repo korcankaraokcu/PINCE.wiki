@@ -22,7 +22,16 @@ libgame.so+0x1234
 $rip
 ```
 
+A bare name such as `libgame.so` uses the module's logical load base. `libgame.so[0]` instead uses the start of its first mapped VMA, and `[1]`, `[2]` and so on select later VMAs. The logical base and `[0]` can differ, and the logical base does not have to be mapped. If a basename is shared by multiple files, use the full mapped path for the bare module expression.
+
 See [GDB Expressions](https://github.com/korcankaraokcu/PINCE/wiki/GDB-Expressions) for more examples.
+
+### Follow Jump and Call Arrows
+The disassembly view draws nearby jump and call references as arrows from the source instruction to its target. Direct references in the nearby disassembly appear automatically. Running **`Tools -> Dissect Code`** also adds nearby incoming references discovered by code dissection.
+
+Jump arrows use solid lines and call arrows use dashed lines. The arrowhead marks the target, and arrows remain visible at the top or bottom edge when an endpoint is off-screen.
+
+Hover over an arrow to highlight it, dim the others and show its source, target and type. Click it to follow the target; clicking it again from the target follows the source.
 
 ### Find Code That Touches a Value
 Start from the address table. Right click a value and use:
@@ -117,7 +126,7 @@ Useful entries in **View**:
 - **Breakpoints:** list breakpoints and watchpoints, edit conditions, enable/disable or delete them
 - **Functions:** functions found by code dissection
 - **GDB Log File:** open the GDB log, if logging is enabled
-- **Memory Regions:** mapped memory ranges with permissions
+- **Memory Regions:** mapped memory ranges with permissions, file offsets and paths. The `[n]` suffix shows the zero-based VMA index used by indexed module expressions, with `[0]` identifying the first mapping
 - **Restore Instructions:** restore saved original bytes for NOPed or edited instructions
 - **Referenced Strings:** strings and values referenced by code after code dissection
 - **Referenced Calls:** calls found after code dissection
