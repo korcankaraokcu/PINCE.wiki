@@ -21,7 +21,7 @@ Open the **Memory Viewer** window and use the **`Tools`** menu:
 Your code runs inside the target process. If your constructor, hook or `DllMain` crashes, the target probably crashes too.
 
 Keep this in mind:
-- Match the target architecture. A 64-bit target needs a 64-bit library. A 32-bit target needs a 32-bit library
+- Match the loader architecture. A DLL must match the Windows PE bitness, while a `.so` must match the Linux-side inferior bitness. Under New-WoW64, this normally means a 32-bit DLL but a 64-bit `.so`
 - Avoid doing heavy work directly in a `.so` constructor or `DllMain`. Start a thread or do the minimum setup if you need anything complicated
 - Make sure the target can access the file path. PINCE can see the file from your desktop session, but the target may be inside a sandbox or a WINE prefix with different path rules
 - Do not inject random libraries you do not trust. This is code execution inside the target process
@@ -30,10 +30,10 @@ Keep this in mind:
 Use this for Linux shared objects.
 
 Basic steps:
-1. Attach to a process
-2. Open **`Tools -> Inject .so file`**
-3. Select a `.so` file
-4. PINCE calls `dlopen` in the target process
+1. Attach to a process.
+2. Open **`Tools -> Inject .so file`**.
+3. Select a `.so` file.
+4. PINCE calls `dlopen` in the target process.
 
 If it succeeds, PINCE shows:
 ```text
@@ -78,32 +78,32 @@ Basic steps:
 1. Attach to a WINE or Proton process
 2. Open **`Tools -> Inject DLL file`**
 3. Select a `.dll` file
-4. PINCE converts the Linux path to a WINE path and calls `LoadLibraryW`
+4. PINCE converts the Linux path to a WINE path and starts a bootstrap that calls `LoadLibraryW`
 
 If you try this on a native Linux process, PINCE shows:
 ```text
 DLL injection is only supported for WINE/Proton processes
 ```
 
-If it succeeds, PINCE shows the returned module handle:
+If setup succeeds, PINCE shows:
 ```text
-The DLL has been injected at 0x7f1234560000
+DLL injection thread started. The DLL may still fail to load due to bitness mismatch or missing dependencies.
 ```
 
-Your DLL's `DllMain` runs with `DLL_PROCESS_ATTACH` like a normal Windows DLL load.
+This only confirms that PINCE started the injection path. It does not wait for `LoadLibraryW` to finish or verify a returned module handle. If the Windows loader succeeds, your DLL's `DllMain` runs with `DLL_PROCESS_ATTACH` like a normal DLL load.
 
 ### DLL Technical Details
 DLL injection is more involved than `.so` injection because GDB cannot resolve Windows PE exports by name.
 
-PINCE does this:
-1. Finds `kernel32.dll`, `ntdll.dll` and sometimes `kernelbase.dll` in `/proc/<pid>/maps`
-2. Parses PE export tables in memory to find `LoadLibraryW`
-3. Falls back to `kernelbase.dll` if `kernel32.dll` forwards `LoadLibraryW`
-4. Resolves `NtWaitForSingleObject` or `NtDelayExecution` from `ntdll.dll`
-5. Waits for the target to reach one of those hot `ntdll.dll` wrapper functions, up to 10 seconds
-6. Allocates memory for the DLL path
-7. Writes the DLL path as UTF-16LE
-8. Calls `LoadLibraryW` from that cleaner Windows-side context
+PINCE first:
+1. Finds mapped `.exe` and DLL images in `/proc/<pid>/maps`
+2. Determines the Windows bitness from the main executable's PE header
+3. Parses the in-memory PE exports of `kernel32.dll`, `kernelbase.dll` and `ntdll.dll`
+4. Waits up to 10 seconds for a target thread to reach `NtWaitForSingleObject` or `NtDelayExecution`, providing a safe Windows-side context for setup calls
+
+For pure 32-bit and 64-bit WINE processes, PINCE resolves `LoadLibraryW`, `VirtualAlloc`, `VirtualFree`, `CreateThread` and `CloseHandle`. It allocates one Windows-side buffer for the UTF-16LE path and bootstrap code, then starts the bootstrap with `CreateThread`. The bootstrap calls `LoadLibraryW`, closes its thread handle and frees the buffer.
+
+For a 32-bit target under New-WoW64, the GDB inferior is 64-bit while the Windows program is 32-bit. PINCE uses the 64-bit `NtAllocateVirtualMemory` to allocate memory reachable by guest code, finds the 32-bit guest context with `RtlWow64GetCurrentCpuArea`, then redirects the guest EIP through a 32-bit `LoadLibraryW` helper before returning to the original code. This path does not create a Windows thread.
 
 The path conversion is simple:
 ```text
@@ -112,16 +112,12 @@ The path conversion is simple:
 
 That assumes the WINE `Z:` drive maps to `/`, which is the default setup.
 
-For allocation, PINCE uses the path that fits the target:
-- Normal 64-bit and pure 32-bit cases use the target's libc `malloc`
-- Newer WoW64-style cases use Windows-side `VirtualAlloc`
-
 During DLL injection, PINCE sets an internal `driving_inferior` flag. This suppresses normal stop/run UI updates and blocks user pause/continue/step controls while PINCE is steering the target.
 
 ## Common Failure Reasons
 If injection fails, check these first:
 - The target is not attached anymore
-- The library architecture does not match the target
+- The DLL does not match the Windows PE bitness or the `.so` does not match the Linux-side inferior bitness
 - The file exists for PINCE, but not for the target process namespace
 - A `.so` dependency is missing from the target environment
 - The `.so` constructor or DLL `DllMain` crashed during load
