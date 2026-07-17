@@ -15,7 +15,7 @@ If they do not exist, PINCE creates them as empty files on startup.
 
 ## Which File Should I Use?
 ### `gdbinit`
-Use this for GDB commands that should run once when PINCE starts GDB.
+Use this for GDB commands that should run once per GDB initialization.
 
 Good for:
 - GDB settings
@@ -35,7 +35,7 @@ end
 ### `gdbinit_after_attach`
 Use this for GDB commands that should run after attaching to a process or creating a new process.
 
-This file is also sourced during startup when PINCE initializes its GDB Python helpers, so keep commands safe to run more than once.
+This file is also sourced during every GDB initialization when PINCE loads its GDB Python helpers, so keep its commands safe to run more than once.
 
 Good for:
 - Process-specific GDB settings
@@ -49,10 +49,10 @@ set detach-on-fork off
 set $my_value = 0
 ```
 
-For custom commands you always want available, `gdbinit` is usually a better place since it only runs once.
+For custom commands you always want available, `gdbinit` is usually a better place since it runs once per GDB initialization rather than again after attaching.
 
 ### `pinceinit.py`
-Use this for Python code that should run once when PINCE starts.
+Use this for Python code that should run once per GDB initialization.
 
 This runs on the PINCE side as a normal Python module. It does not run inside GDB, so you cannot use `gdb.execute()` here.
 
@@ -93,15 +93,21 @@ print(f"Attached to {process_name} ({pid})")
 ```
 
 ## Execution Order
-When PINCE starts GDB:
+When PINCE initializes GDB:
 1. PINCE starts GDB with `--nx`
-2. PINCE sources `~/.config/PINCE/gdbinit`
-3. PINCE runs `~/.config/PINCE/pinceinit.py`
+2. PINCE loads its internal GDB Python helpers
+3. The internal helper sources `~/.config/PINCE/gdbinit_after_attach`
+4. The helper applies PINCE's GDB settings
+5. PINCE sources `~/.config/PINCE/gdbinit`
+6. PINCE runs `~/.config/PINCE/pinceinit.py`
 
 When PINCE attaches to a process or creates a new one:
-1. PINCE initializes its GDB Python helpers
-2. GDB sources `~/.config/PINCE/gdbinit_after_attach`
-3. PINCE runs `~/.config/PINCE/pinceinit_after_attach.py`
+1. PINCE attaches to or starts the target
+2. PINCE reloads its GDB Python helpers
+3. The helper sources `~/.config/PINCE/gdbinit_after_attach` and reapplies PINCE's GDB settings
+4. PINCE runs `~/.config/PINCE/pinceinit_after_attach.py`
+
+PINCE can reinitialize GDB during the same application session, including after a target exits, when switching targets or after changing the configured GDB executable. The complete GDB initialization sequence then runs again, so keep all four init files safe to rerun.
 
 PINCE also applies these GDB settings during its GDB init helper:
 - `set disassembly-flavor intel`
