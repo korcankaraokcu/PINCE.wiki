@@ -92,9 +92,11 @@ Player base
 
 For this, `inventory` at `0x30` should be a `Pointer` member that references the `Inventory` structure. PINCE reads the pointer-sized value at `player_base + 0x30`, then uses that as the base of the nested `Inventory`.
 
-Pointer size follows the target process architecture:
-- 32-bit target: 4 byte pointer
-- 64-bit target: 8 byte pointer
+Pointer size follows the effective bitness of the program being debugged:
+- 32 bits program: 4 byte pointer
+- 64 bits program: 8 byte pointer
+
+This also applies to WINE/Proton: a 32-bit Windows game inside a 64-bit New-WoW64 host still uses 4 byte pointers.
 
 If the pointer is null or unreadable, expanding it shows nothing. That usually means the object does not exist right now, the offset is wrong or the pointer is only valid in some game states.
 
@@ -123,11 +125,11 @@ The quick rule:
 If one structure references another structure, that reference is stored by name.
 
 This means:
-- Deleting a referenced structure does not delete members that point to it
-- Editing that member later still shows the old structure name, so the reference is not silently changed
-- Renaming a structure does not automatically update other structures that referenced the old name
+- Renaming a structure updates every `Pointer` and `Inline` member that references it across all structure definitions, including self-references
+- Deleting a referenced structure does not delete or retarget members that point to it
+- After deletion, those members keep the old structure name until you edit or remove them
 
-So if you rename `Inventory` to `PlayerInventory`, check any `Pointer` or `Inline` members that used `Inventory` before.
+So renaming `Inventory` to `PlayerInventory` keeps its references working. Deleting `Inventory` instead leaves dangling references that you need to fix manually.
 
 ## Viewing a structure at an address
 After creating a structure, select it in the `Structures` window and click `View at address`.
@@ -174,7 +176,7 @@ For `Inline` members, PINCE:
 
 Nested expansion goes up to 16 levels. That limit is there so bad recursive structures do not keep expanding forever.
 
-One caveat: once a pointer member is expanded in `Structure view`, the child rows use the address that was read at expansion time. The visible child values refresh, but the expansion is not rebuilt every tick. If the pointer itself changes, collapse/reopen a fresh view or re-add it to the address table if needed.
+Expanded pointer members are reread on every visible refresh. If a pointer changes, PINCE rebuilds its child rows at the new target. If it becomes null or unreadable, stale children are cleared; if it becomes valid again, they are rebuilt. Collapsed pointer members are checked when you expand them rather than being polled in the background.
 
 ## Adding structures to the address table
 You can add a structure to the address table from two places.
@@ -426,7 +428,7 @@ If a structure looks wrong, check these first:
 - You are looking at a stale pointer
 - String length is too short or too long
 - The value is big endian data but the member uses host endian
-- You renamed a referenced structure and old members still point to the old name
+- A referenced structure was deleted and members still contain its old name
 
 When in doubt, go back to one known field. View the base in the hex viewer, check `base + offset`, then add fields one at a time.
 
