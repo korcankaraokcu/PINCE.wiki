@@ -57,6 +57,10 @@ This is better than a plain address like:
 
 The module itself can move when the game starts again, but PINCE can still find `game.exe` and add `0x123456` to the new module base.
 
+In PINCE, a bare name like `game.exe` means the module's logical load base. It does not mean `game.exe[0]`, which explicitly selects the start of the first raw mapped region. They often have the same address when the first mapping starts at file offset zero, but they can differ when the beginning of the image is not mapped, including some WINE layouts.
+
+If two mapped files have the same basename, use the full mapped path for the logical module base instead of the ambiguous short name. See [GDB Expressions](https://github.com/korcankaraokcu/PINCE/wiki/GDB-Expressions#module--offset) for the full module and mapping-index syntax.
+
 Plain heap or stack addresses are more fragile because they depend on runtime allocation order.
 
 This doesn't mean every module based pointer is good. It just means it has a better chance to survive restart.
