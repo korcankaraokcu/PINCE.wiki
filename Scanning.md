@@ -36,7 +36,7 @@ Pressing `Enter` in the value field runs the next sensible scan. Before the firs
 
 That is why the first scan can return millions of results but later scans get much faster.
 
-`Undo Scan` goes back one scan step. Useful when you picked the wrong next scan type or changed the game value in a bad way.
+`Undo Scan` goes back one scan step. Useful when you picked the wrong next scan type or changed the game value in a bad way. It becomes available only after a successful `Next Scan`.
 
 `Cancel Scan` asks the scanner to stop the current scan. This is mainly useful for huge first scans, `Full` scans or bad `ByteArray` searches.
 
@@ -117,14 +117,16 @@ If `Exact` does not work, try `Unknown Value` with `Increased` and `Decreased`. 
 `Scan Scope` controls which memory regions are searched.
 
 The options are:
-- `Basic`: heap, stack and executable memory. Fastest, but can miss values
-- `Normal`: heap, stack, executable memory and `BSS`. This is the default and usually the best starting point
-- `Read+Write`: all readable and writable memory regions. Slower, but catches more normal variables
-- `Full`: all readable memory regions, including read-only mappings. Slowest and usually overkill for normal values
+- `Basic`: readable and writable heap, stack and mappings belonging to the main executable image. Fastest, but can miss values.
+- `Normal`: `Basic` plus readable and writable anonymous (BSS-like) mappings. This is the default and usually the best starting point.
+- `Read+Write`: all readable and writable memory regions. Slower, but catches more normal variables.
+- `Full`: all readable memory regions, including read-only code and data. Slowest and usually overkill for normal values.
 
 Start with `Normal`. If the value is not found, try `Read+Write`. `Full` is mostly useful when you know what you are doing, for example some `ByteArray` searches.
 
 Changing `Scan Scope` resets the scan. After the first scan it is locked until `New Scan`.
+
+For WINE/Proton targets, PINCE recognizes the mapped Windows `.exe` as the main executable instead of treating only `wine-preloader` as the game. This also covers older DEP-disabled games whose PE image mappings may be merged, so the writable parts of the real game image can participate in `Basic` and `Normal` scans.
 
 ## Manage Scan Regions
 `Manage Scan Regions` shows the regions that will be scanned. Checked regions are removed from the current scan.
@@ -137,7 +139,7 @@ This is useful when you want to:
 
 The dialog shows things like region id, start address, size, type, load address, permissions and file path. `Invert Selection` flips what is selected.
 
-If you remove regions, PINCE remembers that for the current scan. Starting a fresh scan with `New Scan` is usually the cleanest way to get back to normal.
+Region exclusions persist across `New Scan`. To restore every region, reopen `Manage Scan Regions` and click `Reset Regions`. Changing `Scan Scope` also clears the exclusions.
 
 ## Endianness
 `Endianness` controls byte order for multi-byte values.
@@ -149,7 +151,7 @@ The options are:
 
 Use `Host` unless you have a reason not to. `Big` is mostly for emulators, file-like data, network-style data or targets that store values in big endian.
 
-Changing `Endianness` resets the scan before you start. After the first scan it is locked until `New Scan`.
+`Endianness` can only be changed before the first scan. Click `New Scan` to unlock it.
 
 ## Alignment
 `Alignment` filters which addresses are checked.
@@ -160,7 +162,7 @@ Normal values are often aligned. A 4 bytes integer is often at an address divisi
 
 `Auto` is the normal choice. Use `1` if you suspect the value is packed into an odd address or if you are searching bytes.
 
-Changing `Alignment` resets the scan before you start. After the first scan it is locked until `New Scan`.
+`Alignment` can only be changed before the first scan. Click `New Scan` to unlock it.
 
 ## Hex Input
 `Hex` changes integer input from decimal to hexadecimal.
@@ -187,10 +189,12 @@ This is useful for AOB-style searches where part of the pattern changes between 
 ## Search Results
 After a scan, results appear with:
 - `Address`: where the value was found
-- `Value`: current value at that address
-- `Previous`: value from the previous scan
+- `Value`: the live value currently read from that address
+- `Previous`: the value captured by the latest completed scan step
 
-PINCE may find more matches than it displays. The table shows up to `1000` rows, while the match count label still tells you the real count. Keep scanning until the count is small enough to test properly.
+The two values can differ if the target changes memory after the scan, and `Value` continues updating while the result is visible.
+
+PINCE may find more matches than it displays. The table shows up to `5000` rows, while the match count label still tells you the real count. Keep scanning until the count is small enough to test properly.
 
 Double click a result to add it to the address table.
 
@@ -231,3 +235,5 @@ Try these before assuming the value cannot be found:
 - Scan for a nearby value, like current ammo instead of max ammo
 
 Sometimes the value you want is not the value you should edit. For example, editing health might do nothing because the game recalculates it from stats. In those cases, finding what writes to the value is usually more useful than fighting the scan forever.
+
+If the scan itself fails, PINCE shows the error in a dialog and restores the scan controls. A failed first scan returns to `First Scan` mode instead of leaving the panel stuck halfway through a scan.
