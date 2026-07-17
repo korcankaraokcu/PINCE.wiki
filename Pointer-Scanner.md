@@ -93,7 +93,7 @@ Increasing these parameters, especially depth, can result in longer scan times a
 Defaults:
 - Scan scope: `Normal`
 - Endianness: `Host`
-- Pointer size: chosen from the target process
+- Pointer size: chosen from the program being debugged
 - Max depth: `5`
 - Max positive offset: `0x800`
 - Max negative offset: `0`
@@ -103,24 +103,25 @@ Defaults:
 ### Scan Scope
 This controls which memory regions PINCE looks through.
 
-- `Basic`: heap, stack and executable/module regions
-- `Normal`: `Basic` plus anonymous / BSS-like writable regions
-- `RW`: every readable and writable region
-- `Full`: every readable region, including read-only ones
+- `Basic`: readable and writable heap, stack and mappings belonging to the main executable image.
+- `Normal`: `Basic` plus readable and writable anonymous (BSS-like) mappings.
+- `Read+Write`: every readable and writable region.
+- `Full`: every readable region, including read-only code and data.
 
-Start with `Normal`. Try `RW` or `Full` only if you can't find anything useful, because wider scans can be slower and noisier.
+Start with `Normal`. Try `Read+Write` or `Full` only if you can't find anything useful, because wider scans can be slower and noisier.
+
 ### Endianness
 This controls how pointer bytes are read.
 
 Leave it as `Host` unless you know the target stores pointers in a different byte order.
 
 ### Pointer Size
-This is normally picked from the target process.
+This is normally picked from the effective bitness of the program being debugged.
 
-- 64-bit process: `8 Bytes`
-- 32-bit process: `4 Bytes`
+- 64 bits program: `8 Bytes`
+- 32 bits program: `4 Bytes`
 
-You don't need to touch this most of the time.
+For example, a 32-bit Windows game running inside a 64-bit New-WoW64 WINE host uses `4 Bytes`. You don't need to change this most of the time.
 
 ### Max Depth
 This is how many offsets a chain can have.
@@ -143,9 +144,13 @@ This stops the scan after a fixed number of results.
 It's useful for quick tests, but it can also stop before finding a good chain. For proper scans, leave it disabled.
 
 ### Module Bases Only
-This keeps chains that start from module bases such as `game.exe+0x123456`.
+This restricts the first pointer location to a recognized module and stores it as a module-relative expression such as `game.exe+0x123456`. The offset is relative to the module's logical load base, not `game.exe[0]`, which is the start of its first raw memory mapping. See [GDB Expressions](https://github.com/korcankaraokcu/PINCE/wiki/GDB-Expressions#module--offset) for the distinction.
 
 Keep it enabled if possible. These are more useful after restart. Disable it only when you can't find anything and want to allow absolute heap / stack bases too.
+
+For WINE/Proton targets, PINCE recognizes the mapped Windows `.exe` as a module, including older DEP-disabled games whose PE image mappings may be merged. Pointer scans can therefore produce paths based on the real game executable instead of only `wine-preloader`.
+
+Pointer map files currently identify modules by basename. If two different mapped files have the same basename, PINCE cannot tell which one a pointer-map row means and leaves that row unresolved instead of guessing. Modules with unique basenames are unaffected.
 
 ## Common Problems
 ### "I did a filter with 2 `.lmptr` files and I don't have any result!"
@@ -154,7 +159,7 @@ You probably need to start over with different scan settings.
 Try:
 - Larger `Max Positive Offset`, like `0x1000`
 - Bigger `Max Depth`, like `6`
-- Wider `Scan Scope`, like `RW`
+- Wider `Scan Scope`, like `Read+Write`
 - Disabling `Module Bases Only` as a last resort
 
 Also make sure both scans were for the same actual value. If the first scan was health and the second one was only a display copy, filtering won't help.
