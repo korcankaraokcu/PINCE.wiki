@@ -26,12 +26,13 @@ If the target has no supported managed runtime loaded, PINCE shows `No supported
 ## The normal workflow
 A typical use looks like this:
 1. Open the Dissector
-2. Search for a class name like `Player`, `Character`, `Inventory` or `GameManager`
-3. Expand the class and look at `Fields`
-4. If the class has a singleton/static instance, add fields straight to the address table
-5. If it does not, use `Find Instances`, pick a live object, then add fields from that object
-6. If the class is interesting, export it as a [structure](https://github.com/korcankaraokcu/PINCE/wiki/Structures) or dissect a live instance as a structure
-7. If a method is interesting, disassemble it, set a breakpoint on it or invoke it
+2. Expand a likely assembly, such as `Assembly-CSharp.dll`, to load its classes
+3. Search for a class name like `Player`, `Character`, `Inventory` or `GameManager`
+4. Expand the class and its `Fields` or `Methods` node to load those members
+5. If the class has a singleton/static instance, add fields straight to the address table
+6. If it does not, use `Find Instances`, pick a live object, then add fields from that object
+7. If the class is interesting, export it as a [structure](https://github.com/korcankaraokcu/PINCE/wiki/Structures) or dissect a live instance as a structure
+8. If a method is interesting, disassemble it, set a breakpoint on it or invoke it
 
 That is the main idea. The rest of this page explains what each step actually does.
 
@@ -61,7 +62,7 @@ For Unity games, `Assembly-CSharp.dll` is usually the first place to look becaus
 ### Classes
 Expanding an assembly shows classes. Classes are shown with their namespace when one exists, for example `Game.Player`.
 
-Use the search box when the list is too big. It matches the `Name` column only, so it finds assembly names, class names, field names and method names. It does not search field types or offsets in the `Value` column.
+The search box only filters nodes that are already loaded, it does not query unloaded runtime metadata. Expand an assembly before searching for its classes, and expand a class plus its `Fields` or `Methods` node before searching for members. Search matches the `Name` column only, not field types or offsets in the `Value` column.
 
 ### Fields
 Each class has a `Fields` node.
@@ -99,12 +100,12 @@ This is probably the most useful part of the Dissector: turning a field into an 
 
 The right way depends on what kind of field you are dealing with.
 
+Field metadata is not currently passed to the address table. Every field added from the Dissector starts with the default `Int32` value type, so change the row type manually for any other field type.
+
 ### Static fields
 Static fields have one runtime storage location per class/runtime context.
 
 Right click a static field and use `Add this address to address list`. PINCE resolves the runtime address and adds it to the address table.
-
-Important caveat: only the field name and address are passed to the table. The value type is not always set for you, so check the row type afterwards. If the field says `Int32`, set the address table row to `Int32`. If it says `Single`, that usually means Float32.
 
 You can also use `Copy Address` to copy the resolved runtime address.
 
@@ -123,7 +124,7 @@ PINCE detects a simple singleton when a class has a static field whose type is t
 
 When this exists, right clicking an instance field in the main tree can show `Add this address to address list`. PINCE creates a pointer chain rooted at the singleton static field, then follows the field offset.
 
-This is usually much better than adding one absolute object address, because it can survive game restarts as long as the singleton field keeps pointing to the right object.
+This follows a changing singleton object during the current run. However, the singleton static-field slot is stored as an absolute address, so ASLR can invalidate the pointer-chain root after the target restarts. Recreate the entry for the new run unless that slot is known to be stable.
 
 `Dissect as structure` also appears on classes with a singleton. It opens the Structure View on the live singleton object. If a structure with the same class name already exists, PINCE reuses it instead of making a duplicate.
 
@@ -301,7 +302,7 @@ PINCE creates a `System.String` structure for the managed string layout.
 - `length` at `0x08`: character count
 - `chars` at `0x0C`: UTF-16 character data
 
-When a `System.String` structure is added to the address table, PINCE reads `length` at runtime and adjusts the `chars` member length. It caps this at 4096 characters. Before that dynamic adjustment, the default preview is 32 bytes.
+When a `System.String` structure is added to the address table, PINCE reads `length` at runtime and adjusts the `chars` member length. It caps this at 4096 characters. Before that dynamic adjustment, the default is a `String_UTF16[32]` preview of at most 32 decoded characters.
 
 ## Good places to start
 Unity games often have hundreds or thousands of classes. These names are usually worth searching for:
@@ -312,7 +313,7 @@ Unity games often have hundreds or thousands of classes. These names are usually
 - `Manager`, `Controller`, `System`: game state and high-level logic
 - `Save`, `Config`, `Settings`: persistent data
 
-Search only matches the `Name` column, so search for class, field or method names. It will not find all fields of type `Int32` just because their `Value` column says `Int32 @ 0x18`.
+Search only matches already-loaded nodes in the `Name` column, so expand the relevant assembly, class and member groups first. It will not find all fields of type `Int32` just because their `Value` column says `Int32 @ 0x18`.
 
 ## What field types usually mean
 Some common managed types map pretty cleanly to memory concepts:
@@ -326,7 +327,7 @@ Some common managed types map pretty cleanly to memory concepts:
 - Arrays like `T[]`: pointer/reference to a managed array object
 - Value types like `Vector3` or `Quaternion`: inline structs, not object pointers
 
-For address table entries, always check the type after adding. The Dissector gives you the field information, but the address table may still need you to pick the right value type manually.
+For address table entries, always check the type after adding. Dissector-created field rows default to `Int32`, so every non-`Int32` field needs the correct value type selected manually.
 
 ## Common failures
 - `No supported managed runtime found in this process` means PINCE did not detect a supported Mono/IL2CPP runtime in the process maps. The runtime may not be loaded yet, the game may not be managed, the runtime may be unsupported or the target may be hiding/blocking things.
