@@ -71,7 +71,7 @@ If you get too many results, narrow normally with `Next Scan` first. If you get 
 Common rough idea:
 - `Basic`: smaller and faster
 - `Normal`: good default
-- `RW`: more writable memory
+- `Read+Write`: more writable memory
 - `Full`: broadest, slowest and noisiest
 
 For region details and `Manage Scan Regions`, see [Scanning](https://github.com/korcankaraokcu/PINCE/wiki/Scanning).
