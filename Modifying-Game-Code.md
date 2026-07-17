@@ -39,6 +39,10 @@ Right click an instruction and the two simplest code editing options are:
 
 For finding the instruction in the first place, start from a value in the address table and use the right click options that find what writes or accesses that address. That usually gets you to the correct code much faster than browsing random disassembly.
 
+The disassembly view also draws nearby control-flow references as arrows. Jumps use solid lines and calls use dashed lines. Hover over an arrow to see its source and target, or click it to move between them.
+
+Nearby direct references appear automatically, running **`Tools -> Dissect Code`** adds incoming references found during code dissection. This is useful for seeing which branches enter or leave the code you are about to patch.
+
 ## Replacing with NOPs
 `NOP` means no operation. On x86, the single-byte `NOP` instruction is `0x90` and it does nothing.
 
