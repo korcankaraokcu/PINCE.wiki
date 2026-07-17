@@ -29,10 +29,12 @@ Once you have written a script, the quickest way to run it is `Ctrl+R`, which is
 ### Enable and disable sections
 A script can be split into two halves with `[ENABLE]` and `[DISABLE]` tags, the same way CE's Auto Assembler scripts are.
 
-Anything written before the first tag is a prelude that runs before both halves.
+When both tags are present, anything written before the first tag is a prelude that runs before both halves.
 
 - **`Run -> Run [ENABLE]`** or `Ctrl+Shift+E` runs the prelude plus the `[ENABLE]` half.
 - **`Run -> Run [DISABLE]`** or `Ctrl+Shift+D` runs the prelude plus the `[DISABLE]` half.
+- A script with only `[ENABLE]` runs all its other code as the enable half and has nothing to disable.
+- A script with only `[DISABLE]` has an empty enable half and runs all its other code as the disable half.
 - A script with no tags is treated as one big enable, so the whole thing just runs and there is nothing to disable.
 
 The tags are case-insensitive and whitespace around them is ignored, so `[enable]` is fine too. Splitting a script like this is what lets you toggle it on/off from the cheat table. See [Sending scripts to the cheat table](https://github.com/korcankaraokcu/PINCE/wiki/Libpince-Engine#sending-scripts-to-the-cheat-table) below.
@@ -48,7 +50,7 @@ Once a script does what you want, you can push it into PINCE's address table as 
 
 Press **`Run -> Send to cheat table`** or use `Ctrl+Shift+T`. You will get asked for a name which becomes the entry's description, then a new row shows up in the address table with `Script` as its type.
 
-- Ticking the row's checkbox runs the `[ENABLE]` half. Unticking it runs the `[DISABLE]` half. A tagless script just runs whole when ticked and does nothing when unticked.
+- Ticking the row's checkbox runs the `[ENABLE]` half. Unticking it runs the `[DISABLE]` half. Single-section and tagless scripts follow the behavior described above.
 - If the `[ENABLE]` run errors out, the checkbox unticks itself and shows you the error so a broken script does not sit there pretending to be active.
 - The namespace is kept between ticking on/off, so an `addr` or `cave` you set up in `[ENABLE]` is still there for `[DISABLE]` to clean up.
 
@@ -84,6 +86,7 @@ Below you can also find aliases for the common functions you will probably want 
     - A hex string: `address("0x401000")` -> `0x401000`
     - A symbol name: `address("main")`
     - A register: `address("$rax")`
+    - A module expression: `address("game.exe+0x1234")`
     - A GDB expression: `address("main+0x42")` or `address("&player1")`
   - Every read/write function above runs its `address` parameter through this internally, so you can pass any of these forms directly to `read_int`, `write_bytes`, `patch` and similar helpers. You only need to call `address()` yourself when you want the resolved integer for arithmetic.
 
@@ -105,7 +108,7 @@ Below you can also find aliases for the common functions you will probably want 
   - `pattern` is whitespace-separated hex tokens. Use `?` or `??` for wildcard bytes: `"48 8b 05 ?? ?? ?? ??"`.
   - `writable=True` restricts the scan to writable regions, `writable=False` excludes them, `None` includes both. Same for `executable`.
   - Useful filters are `executable=True, writable=False` for code and `executable=False` for data.
-  - `limit` caps the number of results. Pass `None` for unlimited.
+  - `limit` caps the number of results. Pass `None` for unlimited. Zero or a negative value returns no matches.
 - **`aobscan_first(pattern, writable=None, executable=None)`**
   - Same as `aobscan()` but returns just the first matching address or `None` if nothing matched. Use this when you only want one hit and do not want list indexing.
 
@@ -118,7 +121,7 @@ Below you can also find aliases for the common functions you will probably want 
   - Only call this for allocations made by `alloc()`. Freeing the wrong thing can crash the process.
 - **`alloc_cave(size, name=None, near=None)`**
   - Allocates `size` bytes of executable memory via `mmap` and returns its address. Use this for code caves.
-  - `near` is an optional address hint for `mmap`, useful when the cave needs to be close enough for relative jumps. It is a hint, not a guarantee.
+  - `near` asks PINCE to find a free nearby page suitable for relative jumps. PINCE requires the chosen mapping to land at the requested candidate and, on 64-bit targets, keeps it safely inside relative-jump range. The allocation returns `0` if no suitable location can be mapped instead of silently accepting a distant one.
   - If you do not pass a `name`, an automatic one is generated. Provide one if you want to free it later by name.
 - **`dealloc_cave(name)`**
   - Frees a code cave previously allocated with `alloc_cave(size, name, near)`.
@@ -141,8 +144,9 @@ Below you can also find aliases for the common functions you will probably want 
 
 ### Modules
 - **`module_base(name)`**
-  - Returns the first mapped base address for the given module, matched by basename like `"libc.so.6"`.
-  - Matching is case-insensitive. Returns `None` if the module is not loaded.
+  - Returns the module's logical load base, not the start of its first raw mapping.
+  - Pass a unique basename like `"libc.so.6"`. If different mapped files have the same basename, pass the full mapped path to select one.
+  - Matching is case-insensitive. Returns `None` if the name is missing or ambiguous.
   - Raises if no process is attached.
 
 ### Registers
@@ -220,6 +224,6 @@ The `Code injection` template handles the boring math like instruction-boundary 
 - **RIP-relative loads in stolen bytes.** When stolen instructions like `mov rax, [rip+0x1234]` get relocated into the cave, the `[rip+...]` displacement now points to garbage. Same for `lea rax, [rip+...]` and friends. These will silently load wrong data or segfault when the cave runs.
 - **Relative branches in stolen bytes.** `jmp rel32`, `jcc rel32` and `call rel32` all encode their offset relative to the original PC, so they jump to the wrong place after relocation.
 
-The template passes `near=target` to `alloc_cave()` so the kernel is asked for a cave close to the patched instruction. `mmap` can still ignore that hint, so relative jump reach is improved but not guaranteed.
+The template passes `near=target` to `alloc_cave()` so PINCE finds a cave within relative-jump range. If it cannot map a suitable nearby page, allocation fails instead of accepting a faraway address. This protects the jump distance, but it does not relocate position-dependent instructions copied into the cave.
 
 Add `print(disassemble_bytes(original, target))` before the `patch()` call to see what is being stolen. If the disassembly contains any `[rip+...]`, `jmp`, `call` or `jcc`, pick a different target where the surrounding instructions are plain ALU/load/store ops.
