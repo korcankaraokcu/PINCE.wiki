@@ -30,7 +30,7 @@ Values above `1.0` speed the game up. Values below `1.0` slow it down. For examp
 
 Changing the spinbox value while speedhack is active applies the new speed immediately. You don't need to toggle it off and on again.
 
-When you uncheck **`Enable Speedhack`**, the speed resets to `1.0` but the hooks stay installed. This avoids re-patching if you toggle it rapidly. The hooks are fully removed when you detach from the process, launch a new process or close PINCE.
+When you uncheck **`Enable Speedhack`**, the speed resets to `1.0` but the hooks stay installed. Detaching, switching targets, using **`Toggle Attach`** or closing PINCE also resets the speed to `1.0`, then clears PINCE's local speedhack state without unpatching the target. A later session can detect and reuse the hooks, as they only disappear when the target process exits.
 
 If speedhack fails to enable, you'll see **`Speedhack couldn't be enabled for this process.`** and the widgets reset to their default state.
 
@@ -65,6 +65,8 @@ What this means in practice:
 - Games that use `Sleep`, `GetTickCount` or system time for pacing won't be affected
 - Real-time waits like frame pacing and vsync won't scale
 - `QPC` will drift from system time while speedhack is active
+
+Both 64 bits and 32 bits Windows targets are supported, including 32 bits targets running under New-WoW64.
 
 ## Technical Details
 Speedhack works by hooking time functions in the target process and injecting assembly code that scales the returned values. The scaling formula is:
@@ -103,7 +105,7 @@ The hooks are installed by:
 4. Overwriting the first few bytes of the target function with a jump to the cave
 5. Verifying the write by reading back the patched bytes
 
-The target process is paused via ptrace while hooks are installed or removed.
+The target process is paused via ptrace while hooks are installed. Disabling speedhack does not remove them.
 
 The Wine speedhack requires a trampoline to relocate the overwritten prologue of **`RtlQueryPerformanceCounter`** and jump back into the original function. If the prologue contains relative branches, calls, returns or `RIP`-relative operands that can't be safely relocated, the installation fails.
 
@@ -117,7 +119,7 @@ Start with small changes (`0.1` increments) and work your way up. Some games bre
 Speedhack is especially useful when combined with scanning. If you're searching for a timer or countdown value, slow the game down so you have more time to scan between changes. If you're searching for an animation frame counter, speed the game up to see more values in less time.
 
 ### Disabling vs Uninstalling
-Unchecking **`Enable Speedhack`** resets the speed to `1.0` but leaves the hooks in place. This is by design as it avoids the overhead of re-patching if you toggle speedhack frequently. The hooks are fully removed when you detach from the process, launch a new process or close PINCE.
+PINCE has no normal uninstall step. Resetting to `1.0` keeps the fake clock continuous: it advances at real speed from its current value instead of jumping back to the OS clock. Leaving the hooks installed also avoids unpatching code while another target thread may be executing it. A later PINCE session detects and reuses its existing hooks, and the operating system removes them when the target exits.
 
 ### Checking the Logs
 If speedhack fails to enable, check the logs for details. Common failure reasons include:
@@ -126,5 +128,6 @@ If speedhack fails to enable, check the logs for details. Common failure reasons
 - Memory allocation failed
 - Memory protection change failed
 - Patch write verification failed
+- The target function is already hooked in a way PINCE doesn't recognize
 - The function prologue couldn't be safely relocated (WINE)
-- A WINE thread couldn't be stepped out of the patch site or code cave
+- A WINE thread couldn't be stepped out of the patch site
