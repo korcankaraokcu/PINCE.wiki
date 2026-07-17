@@ -39,6 +39,10 @@ PINCE writes its own log to:
 
 This is not the same as the GDB log. It is for PINCE's internal messages, Python exceptions, failed init files, GUI errors and similar stuff.
 
+The file is opened in overwrite mode when logging initializes, so it is not an accumulated history. A new launch or GDB reinitialization can replace earlier contents, so copy it promptly if you need to preserve a failure.
+
+`/var/log/pince.log` records `INFO`, `WARNING`, `ERROR` and exception messages. `DEBUG` messages are printed to the terminal but are not written to this file.
+
 Check this when PINCE itself is the thing having problems. For example, if a dialog errors, a Python init file fails or something works in GDB but PINCE does not show it properly.
 
 ## Which One Should I Check?
