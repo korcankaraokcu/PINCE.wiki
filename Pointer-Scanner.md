@@ -121,7 +121,7 @@ This is normally picked from the effective bitness of the program being debugged
 - 64 bits program: `8 Bytes`
 - 32 bits program: `4 Bytes`
 
-For example, a 32-bit Windows game running inside a 64-bit New-WoW64 WINE host uses `4 Bytes`. You don't need to change this most of the time.
+For example, a 32 bits Windows game running inside a 64 bits New-WoW64 WINE host uses `4 Bytes`. You don't need to change this most of the time.
 
 ### Max Depth
 This is how many offsets a chain can have.
