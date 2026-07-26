@@ -68,6 +68,8 @@ Typical flow:
 
 For changing values, start with **writes**. For checks like `if health <= 0`, reads or accesses can be more useful.
 
+For a `BitField` row, the watchpoint covers the byte or bytes that contain the field. CPU watchpoints cannot watch individual bits, so touching a different bit in the same byte still counts as a hit. If the field crosses a byte boundary, every backing byte it needs is watched.
+
 ## Starting From an Instruction
 Sometimes you already found an instruction and want to know what addresses it touches at runtime.
 
