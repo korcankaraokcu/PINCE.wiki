@@ -68,15 +68,20 @@ Useful value types:
 - `Float32`, `Float64`: floats
 - `String_ASCII`, `String_UTF8`, `String_UTF16`, `String_UTF32`: strings
 - `ByteArray`: raw bytes
+- `BitField`: packed values or individual flags
 
-For integer types, `Repr` controls how the value is displayed:
+For integer and `BitField` types, `Repr` controls how the value is displayed:
 - `Unsigned`: normal positive integer view
 - `Signed`: signed integer view
 - `Hex`: hex display, good for flags, handles, pointers stored as integers or unknown values
 
 For strings and byte arrays, set `Length`. For strings, that length is the max amount PINCE reads. For `ByteArray`, it is the number of bytes.
 
+For `BitField`, `Length` is the number of bits in the field and can be from `1` through `64`. `Start bit` is its position inside the first byte, from `0` through `7`. Members can share the same offset with different start bits, which is handy for a byte full of flags. Editing one field leaves the other bits alone.
+
 `Endianness` can be `Host`, `Little` or `Big`. Most normal x86/x64 Linux and WINE targets use little endian, so `Host` is usually fine. Use `Big` only when you know the data is stored that way.
+
+`BitField` uses little endian byte order and does not have an endianness setting.
 
 Manual string members are zero terminated internally. The manual member editor does not expose a zero-termination checkbox. The data model supports it though. Auto-created structures can use it. For example the Mono/IL2CPP `System.String` structure uses a non-zero-terminated `chars` member.
 
@@ -415,7 +420,12 @@ State is often packed into a small integer:
 +0x40  flags  Int32(h)
 ```
 
-Use hex display for these. Bit flags are easier to see in hex than signed decimal.
+Use hex display while you are still figuring out what each bit means. Once you know the layout, you can split it into named fields at the same offset:
+```text
++0x40  is_alive      BitField[1]@0
++0x40  is_poisoned   BitField[1]@1
++0x40  movement_mode BitField[3]@2
+```
 
 ## Common mistakes
 If a structure looks wrong, check these first:
