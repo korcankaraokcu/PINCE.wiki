@@ -62,12 +62,29 @@ The normal types are:
 - `Float32`, `Float64`: decimal/float values
 - `String_ASCII`, `String_UTF8`, `String_UTF16`, `String_UTF32`: text with a chosen encoding
 - `ByteArray`: raw bytes with a length
+- `BitField`: a 1–64 bit field starting at a chosen bit inside the addressed byte
 
-Integer rows can be displayed as unsigned, signed or hexadecimal. This only changes display/write parsing, not where the value lives.
+Integer and `BitField` rows can be displayed as unsigned, signed or hexadecimal. This only changes display/write parsing, not where the value lives.
 
 Strings and `ByteArray` entries have a length. If you edit a string or byte array value with a different length, PINCE may update the stored length for that row.
 
 `Struct` rows are special. They are created by the Structures tool, carry an address and group fields below them. A struct parent has no readable value of its own.
+
+### BitField
+Use `BitField` when several values are packed into individual bits rather than stored as separate bytes.
+
+Its settings are:
+- `Bit length`: number of bits in the field, from `1` to `64`.
+- `Start bit`: first bit inside the byte at the row's address, from `0` to `7`.
+- `Signed` / `Hex`: interpret the selected bits as signed decimal or display them in hexadecimal. The default is unsigned decimal.
+
+An unsigned field accepts values from `0` through `2^bits - 1`. A signed field accepts `-2^(bits - 1)` through `2^(bits - 1) - 1`, so a signed 1-bit field can only hold `-1` or `0`.
+
+Bit `0` is the least significant bit of the addressed byte. For example, a bit length of `3` and start bit of `2` selects bits `2`, `3` and `4`. A field that reaches past bit `7` automatically continues into the following bytes.
+
+BitFields use little-endian byte order and therefore do not have an endianness setting.
+
+When PINCE writes or freezes a BitField, it reads the backing bytes and replaces only the selected bits. Other fields sharing those bytes are preserved.
 
 ## Testing Entries
 Finding an address is only the first half. You still need to test it.
@@ -164,9 +181,9 @@ Editing:
 - `Edit script`: open a script entry in Libpince Engine
 
 Display:
-- `Show as hexadecimal`: display integer values in hex
-- `Show as unsigned`: display integer values as unsigned decimal
-- `Show as signed`: display integer values as signed decimal
+- `Show as hexadecimal`: display integer or BitField values in hex
+- `Show as unsigned`: display integer or BitField values as unsigned decimal
+- `Show as signed`: display integer or BitField values as signed decimal
 - `View as structure`: view the selected address using a saved structure
 
 Debugging:
@@ -187,7 +204,7 @@ Table editing:
 - `Add to a new group`: group selected rows
 - `Create a new group`: create an empty group
 
-Some actions only appear when they make sense. For example, integer display actions only appear for integer rows, script rows only show script-related actions and debugger actions need an attached process.
+Some actions only appear when they make sense. For example, representation actions only appear for integer or BitField rows, script rows only show script-related actions and debugger actions need an attached process.
 
 ## Shortcuts
 Common shortcuts:
