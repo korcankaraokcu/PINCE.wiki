@@ -67,6 +67,10 @@ Below you can also find aliases for the common functions you will probably want 
   - Read an integer at an address. Size `1` is int8, `2` is int16, `4` is int32, `8` is int64.
 - **`write_int(value, address, size=4)`**
   - Write an integer at an address. Same sizes as above.
+- **`read_bitfield(address, bits=1, start_bit=0, signed=False)`** and **`write_bitfield(value, address, bits=1, start_bit=0, signed=False)`**
+  - `bits` is the number of bits in the field. `start_bit` is its position inside the first byte, from `0` through `7`.
+  - Set `signed=True` to read or write signed values.
+  - Writes only replace the selected field, so other bits sharing the same bytes are left alone.
 - **`read_float(address, double=False)`** and **`write_float(value, address, double=False)`**
   - Same idea as the int functions. Set `double=True` for Float64. Otherwise Float32 is used.
 - **`read_string(address, length=128, encoding="utf8", zero_terminate=True)`**
@@ -78,6 +82,28 @@ Below you can also find aliases for the common functions you will probably want 
   - `zero_terminate=True` appends the null terminator while writing. Turn it off if the target buffer is not meant to be null terminated.
 - **`read_bytes(address, length)`** and **`write_bytes(data, address)`**
   - Read/write raw bytes, also called AOB/Array of Bytes.
+
+### Using ValueTypes directly
+The helpers above cover the common cases. If you need the full set of type options, create a ValueType and pass it to `debugcore.read_memory()` or `debugcore.write_memory()`:
+```python
+value_type = typedefs.BitFieldValueType(
+    bits=5,
+    start_bit=2,
+    value_repr=VALUE_REPR.SIGNED,
+)
+
+value = debugcore.read_memory(address("game.exe+0x1234"), value_type)
+debugcore.write_memory(address("game.exe+0x1234"), value_type, -3)
+```
+
+The available types are:
+- `IntegerValueType(bits, value_repr=..., endian=...)`
+- `FloatValueType(bits, endian=...)`
+- `StringValueType(encoding, length=..., zero_terminate=..., endian=...)`
+- `ByteArrayValueType(length)`
+- `BitFieldValueType(bits, start_bit, value_repr=...)`
+
+Each ValueType contains everything needed to read, display, parse and write that type. You do not pass separate type options to `read_memory()` or `write_memory()`.
 
 ### Address helper
 - **`address(expression)`**
