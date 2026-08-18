@@ -19,6 +19,8 @@ First scan:
 
 PINCE first scans memory for possible pointers, then resolves them into pointer chains. When it finishes, the resulting `.lmptr` file should open automatically after you dismiss the success popup.
 
+You can also save the resulting map file as a text file by using `File -> Save As`, but be warned that Pointer Scanner window won't open these files for reading, only `.lmptr`.
+
 ## Using Scan Results
 You now have a pointer map file. Each row is one pointer chain that reached your target address during this scan.
 
