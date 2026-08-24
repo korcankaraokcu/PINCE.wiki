@@ -77,7 +77,7 @@ You can use register values in expression fields:
 ### Math
 The address table evaluates simple hexadecimal arithmetic like `0x1000+0x20` locally as a fast path. Other expression fields may send the same expression to GDB. Anything more complex goes to GDB.
 
-Value editing has its own small evaluator that is not using GDB. It accepts "+", "-", "*", "/", parentheses and hex numbers but won't accept registers, symbols or casts.
+Value editing has its own small evaluator that is not using GDB. It accepts `+`, `-`, `*`, `/`, parentheses and hex numbers but won't accept registers, symbols or casts.
 
 ### Module + Offset
 You can reference module bases by name and add an offset:
