@@ -17,6 +17,8 @@ These fields normally expect the expression to resolve to an address.
 
 The scan value field does not accept GDB expressions. It only accepts literal numbers, hex values, byte arrays or strings depending on the selected value type.
 
+Value editing fields are a separate case because the address table's "Value" dialog and "Structure view" value editor evaluate basic arithmetic on their own, but they never reach GDB. See [Editing Values](https://github.com/korcankaraokcu/PINCE/wiki/Address-Table-and-Sessions#editing-values) for more info.
+
 ### Memory Viewer Navigation
 In the Memory Viewer, right click the Disassembly pane or Hex View and select `Go to expression[Ctrl+G]`.
 
@@ -74,6 +76,8 @@ You can use register values in expression fields:
 
 ### Math
 The address table evaluates simple hexadecimal arithmetic like `0x1000+0x20` locally as a fast path. Other expression fields may send the same expression to GDB. Anything more complex goes to GDB.
+
+Value editing has its own small evaluator that is not using GDB. It accepts "+", "-", "*", "/", parentheses and hex numbers but won't accept registers, symbols or casts.
 
 ### Module + Offset
 You can reference module bases by name and add an offset:
