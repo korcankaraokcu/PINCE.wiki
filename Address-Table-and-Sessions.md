@@ -86,6 +86,21 @@ BitFields use little-endian byte order and therefore do not have an endianness s
 
 When PINCE writes or freezes a BitField, it reads the backing bytes and replaces only the selected bits. Other fields sharing those bytes are preserved.
 
+## Editing Values
+Double click the "Value" column, press "Enter" or use the "Value" right click action to write a new value into the selected addresses.
+
+The value box also takes basic math, so you can use arithmetic instead of calculating the new value yourself before writing it:
+- `100+1`
+- `7500 - 347`
+- `2*32`
+- `(10+6)/2`
+
+`+`, `-`, `*`, `/`, parentheses and hex numbers are allowed. Anything else will be rejected and you'll get the usual parse error.
+
+Notes:
+- This will only work for Integer, Float and BitField rows. String rows take their input literally, so `1+1` will write the text "1+1".
+- Integer rows will drop the fractional part and then wrap the result into the type's size, so `10/4` will write `2`.
+
 ## Testing Entries
 Finding an address is only the first half. You still need to test it.
 
