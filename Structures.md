@@ -163,7 +163,7 @@ The base address line in `Structure view` is read-only. If you want the same str
 
 Values update while the window is visible. Polling stops when the view is hidden or closed, so it is not constantly reading memory in the background.
 
-Double-click a value in the `Value` column to edit it. PINCE parses the new value using that member type, writes it immediately, then refreshes that one field.
+Double-click a value in the `Value` column to edit it. PINCE parses the new value using that member type, writes it immediately, then refreshes that one field. Basic math like `100+1` or `0x20*2` works here as well, just like it does in the address table. See [Editing Values](https://github.com/korcankaraokcu/PINCE/wiki/Address-Table-and-Sessions#editing-values) for more info.
 
 Nested structure rows themselves are not editable values. Edit the actual child value under them.
 
