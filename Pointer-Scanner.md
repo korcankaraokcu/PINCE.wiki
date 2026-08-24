@@ -99,6 +99,7 @@ Defaults:
 - Max depth: `5`
 - Max positive offset: `0x800`
 - Max negative offset: `0`
+- Last offset: disabled
 - Module bases only: enabled
 - Max results: disabled
 
@@ -140,6 +141,13 @@ This allows offsets that go backwards. Default is `0`, so negative offsets are d
 
 Most of the time you can leave this alone. Try it only if you have a reason to believe the pointer path needs negative offsets.
 
+### Last Offset
+This is disabled by default but when enabled, only chains whose last hop uses that offset value are kept.
+
+This is useful when you already know where the value sits inside its object. For example, if `Find out what writes to this address` showed the value being written through something like `[rax+0x18]`, then `0x18` is the last offset for the value you're interested in and the scan can throw away every chain that ends with something else.
+
+If you're unsure about the last offset you need, leave this option disabled as you might throw away the chain you might've needed.
+
 ### Max Results
 This stops the scan after a fixed number of results.
 
@@ -162,6 +170,7 @@ Try:
 - Larger `Max Positive Offset`, like `0x1000`
 - Bigger `Max Depth`, like `6`
 - Wider `Scan Scope`, like `Read+Write`
+- Turning `Last Offset` off if you had it on or double checking that the offset is correct.
 - Disabling `Module Bases Only` as a last resort
 
 Also make sure both scans were for the same actual value. If the first scan was health and the second one was only a display copy, filtering won't help.
@@ -172,6 +181,7 @@ Try:
 - Use `Normal` or `Basic` scan scope
 - Lower `Max Depth`
 - Lower `Max Positive Offset`
+- Set `Last Offset` if you already know the field offset inside the object
 - Use `Max Results` only for quick testing
 ### "The chain works until restart, then it becomes `??`!"
 This is the main reason filtering exists.
